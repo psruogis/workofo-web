@@ -26,7 +26,7 @@ export function normalizeSeoHtml(html: string, publicPathname: string, requestHo
   const href = publicHref(publicPathname, requestHost);
   let out = html.replace(/<link\b[^>]*\brel=["']canonical["'][^>]*>\s*/gi, '');
   if (/<head\b[^>]*>/i.test(out)) {
-    out = out.replace(/<head\b[^>]*>/i, (open) => `${open}\n    <!-- workofo-mw:b0bb916 -->\n    <link rel="canonical" href="${href}" />`);
+    out = out.replace(/<head\b[^>]*>/i, (open) => `${open}\n    <meta name="workofo-mw" content="5951a94" />\n    <link rel="canonical" href="${href}" />`);
   }
   return out;
 }
