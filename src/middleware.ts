@@ -8,7 +8,7 @@ import { lithuanianInternalPath, lithuanianPublicPath } from './lib/lithuanian/p
 /**
  * English is the default locale and must not use `/en/…` in public URLs.
  * Swedish public URLs use `/sv` (ISO 639-1); legacy `/se` 301s to `/sv`.
- * Locale homepages are `/`, `/sv/`, `/lt/` (not startsida/pradzia).
+ * Locale homepages are `/`, `/sv`, `/lt` (CDN strips trailing slashes).
  * Industry slugs 301 to `/industries/…`.
  */
 export const onRequest = defineMiddleware(async (context, next) => {
@@ -39,7 +39,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (pathname === '/se' || pathname.startsWith('/se/')) {
     const url = new URL(context.url);
     const rest = pathname === '/se' || pathname === '/se/' ? '/' : pathname.slice(3);
-    // Home aliases under /se go straight to /sv/.
     if (rest === '/' || rest === '/startsida' || rest === '/home') {
       url.pathname = '/sv';
     } else {
@@ -48,39 +47,30 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.redirect(url.pathname + url.search, 301);
   }
 
-  // Locale roots: prefer `/sv/` and `/lt/` in links/canonicals, but Wix CDN
-  // strips trailing slashes (`/sv/` → `/sv`). Serving 200 at both avoids a loop.
+  // Align with Wix CDN: locale roots are slashless.
+  if (pathname === '/sv/' || pathname === '/lt/') {
+    return context.redirect(pathname.slice(0, -1) + context.url.search, 301);
+  }
+
   const urlLocale = pathname.match(/^\/(sv|lt)(?:\/|$)/)?.[1];
   if (urlLocale === 'sv' || urlLocale === 'lt') {
-    // Astro routes + CMS still use internal locale `se` for Swedish.
     const routeLocale = urlLocale === 'sv' ? 'se' : 'lt';
     const publicSlug = urlLocale === 'lt' ? lithuanianPublicPath : swedishPublicPath;
     const internalSlug = urlLocale === 'lt' ? lithuanianInternalPath : swedishInternalPath;
     const rest = pathname.slice(3) || '/';
     const publicRest = publicSlug(rest);
-    // Homepage public forms: /sv, /sv/, /lt, /lt/
     const isLocaleHome = publicRest === '/';
-    const publicPath = isLocaleHome
-      ? (pathname.endsWith('/') ? `/${urlLocale}/` : `/${urlLocale}`)
-      : `/${urlLocale}${publicRest}`;
+    const publicPath = isLocaleHome ? `/${urlLocale}` : `/${urlLocale}${publicRest}`;
+
     if (!isLocaleHome && publicPath !== pathname) {
       return context.redirect(publicPath + context.url.search, 301);
     }
-    // Legacy home aliases already handled by legacyPathRedirect; if we still
-    // see /startsida|pradzia here, send to slashless locale root (CDN canonical).
-    if (isLocaleHome && (rest === '/startsida' || rest === '/pradzia' || rest === '/home')) {
-      return context.redirect(`/${urlLocale}` + context.url.search, 301);
-    }
+
     let internal = internalSlug(rest);
     if (internal === '/' || internal === '') internal = '/home';
-    const internalUrl = new URL(context.url);
-    // Serve locale homepage via /{se|lt}/home so [lang]/[slug] renders CmsPage.
-    if (internal === '/home') {
-      internalUrl.pathname = `/${routeLocale}/home`;
-    } else {
-      internalUrl.pathname = `/${routeLocale}${internal}`;
-    }
-    const response = await next(internalUrl.pathname !== pathname ? internalUrl : undefined);
+
+    const rewritePath = internal === '/home' ? `/${routeLocale}/home` : `/${routeLocale}${internal}`;
+    const response = await context.rewrite(rewritePath);
     if (!response.headers.get('content-type')?.includes('text/html') || (response.status !== 200 && response.status !== 404)) {
       return response;
     }
@@ -93,6 +83,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
     headers.delete('content-length');
     headers.delete('etag');
     headers.set('content-language', urlLocale === 'sv' ? 'sv' : 'lt');
+    // Avoid sticky CDN caches of prior 301 experiments on locale roots.
+    if (isLocaleHome) {
+      headers.set('cache-control', 'no-store');
+    }
     return new Response(html, { status: response.status, headers });
   }
 

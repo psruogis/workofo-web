@@ -17,6 +17,10 @@ export default defineConfig({
   security: { checkOrigin: false },
   ...(isBuild && { adapter: cloudProviderFetchAdapter({}) }),
 
+  // Wix CDN already strips trailing slashes (`/sv/` → `/sv`). Keep the app
+  // aligned so locale roots do not 301-loop with the CDN.
+  trailingSlash: "never",
+
   image: {
     domains: ["static.wixstatic.com"],
   },
