@@ -20,19 +20,20 @@ export function localePath(locale: Locale, path = '/'): string {
   const p = normalizePath(path);
   if (locale === 'se') {
     const pub = swedishPublicPath(p);
-    if (pub === '/') return '/sv/';
+    // Wix CDN 301s `/sv/` → `/sv`, so the live 200 homepage is slashless.
+    if (pub === '/') return '/sv';
     return `/sv${pub}`;
   }
   if (locale === 'lt') {
     const pub = lithuanianPublicPath(p);
-    if (pub === '/') return '/lt/';
+    if (pub === '/') return '/lt';
     return `/lt${pub}`;
   }
   if (locale === DEFAULT_LOCALE) {
     if (p === '/cookie-policy') return '/cookies';
     return p === '/' ? '/' : p;
   }
-  if (p === '/') return `/${locale}/`;
+  if (p === '/') return `/${locale}`;
   return `/${locale}${p}`;
 }
 
@@ -135,9 +136,10 @@ export function legacyPathRedirect(pathname: string): string | null {
 
   // Legacy homepage aliases
   if (path === '/home') return '/';
-  if (path === '/sv/startsida' || path === '/sv/home') return '/sv/';
-  if (path === '/lt/pradzia' || path === '/lt/home') return '/lt/';
-  if (path === '/se/startsida' || path === '/se/home' || path === '/se') return '/sv/';
+  // Slashless locale roots match Wix CDN normalization (/sv/ → /sv).
+  if (path === '/sv/startsida' || path === '/sv/home') return '/sv';
+  if (path === '/lt/pradzia' || path === '/lt/home') return '/lt';
+  if (path === '/se/startsida' || path === '/se/home' || path === '/se') return '/sv';
 
   // Confirmed /post/ → /blog/
   const postMatch = path.match(/^\/post\/([^/]+)$/);

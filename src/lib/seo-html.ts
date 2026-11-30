@@ -7,12 +7,13 @@ function productionOrigin(requestHost?: string): string {
   return `https://${requestHost}`;
 }
 
-/** Final public href for a pathname (locale roots keep trailing slash). */
+/** Final public href for a pathname (locale roots are slashless on Wix CDN). */
 export function publicHref(publicPathname: string, requestHost?: string): string {
   const origin = productionOrigin(requestHost);
-  if (publicPathname === '/' || publicPathname === '/sv/' || publicPathname === '/lt/') {
-    return `${origin}${publicPathname}`;
-  }
+  if (publicPathname === '/') return `${origin}/`;
+  // Normalize /sv/ and /lt/ to the CDN 200 URLs /sv and /lt.
+  if (publicPathname === '/sv/' || publicPathname === '/sv') return `${origin}/sv`;
+  if (publicPathname === '/lt/' || publicPathname === '/lt') return `${origin}/lt`;
   const trimmed = publicPathname.replace(/\/+$/, '') || '/';
   return `${origin}${trimmed}`;
 }

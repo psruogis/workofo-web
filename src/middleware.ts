@@ -41,18 +41,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const rest = pathname === '/se' || pathname === '/se/' ? '/' : pathname.slice(3);
     // Home aliases under /se go straight to /sv/.
     if (rest === '/' || rest === '/startsida' || rest === '/home') {
-      url.pathname = '/sv/';
+      url.pathname = '/sv';
     } else {
       url.pathname = `/sv${rest}`;
     }
     return context.redirect(url.pathname + url.search, 301);
   }
 
-  // Force trailing slash on locale roots: /sv → /sv/, /lt → /lt/
-  if (pathname === '/sv' || pathname === '/lt') {
-    return context.redirect(`${pathname}/` + context.url.search, 301);
-  }
-
+  // Locale roots: prefer `/sv/` and `/lt/` in links/canonicals, but Wix CDN
+  // strips trailing slashes (`/sv/` → `/sv`). Serving 200 at both avoids a loop.
   const urlLocale = pathname.match(/^\/(sv|lt)(?:\/|$)/)?.[1];
   if (urlLocale === 'sv' || urlLocale === 'lt') {
     // Astro routes + CMS still use internal locale `se` for Swedish.
@@ -61,10 +58,18 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const internalSlug = urlLocale === 'lt' ? lithuanianInternalPath : swedishInternalPath;
     const rest = pathname.slice(3) || '/';
     const publicRest = publicSlug(rest);
-    // Normalize public path: homepage is `/{locale}/`
-    const publicPath = publicRest === '/' ? `/${urlLocale}/` : `/${urlLocale}${publicRest}`;
-    if (publicPath !== pathname) {
+    // Homepage public forms: /sv, /sv/, /lt, /lt/
+    const isLocaleHome = publicRest === '/';
+    const publicPath = isLocaleHome
+      ? (pathname.endsWith('/') ? `/${urlLocale}/` : `/${urlLocale}`)
+      : `/${urlLocale}${publicRest}`;
+    if (!isLocaleHome && publicPath !== pathname) {
       return context.redirect(publicPath + context.url.search, 301);
+    }
+    // Legacy home aliases already handled by legacyPathRedirect; if we still
+    // see /startsida|pradzia here, send to slashless locale root (CDN canonical).
+    if (isLocaleHome && (rest === '/startsida' || rest === '/pradzia' || rest === '/home')) {
+      return context.redirect(`/${urlLocale}` + context.url.search, 301);
     }
     let internal = internalSlug(rest);
     if (internal === '/' || internal === '') internal = '/home';

@@ -1,4 +1,4 @@
----
+﻿---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import RicosContentViewer from '../../components/RicosContentViewer';
 import { getBlogPostBySlug, formatPostDate } from '../../lib/blog';
@@ -19,7 +19,8 @@ export const wixMetadata = {
 };
 
 const locale = 'en' as const;
-const slug = Astro.params.slug;
+const rawSlug = Astro.params.slug;
+const slug = Array.isArray(rawSlug) ? rawSlug.join('/') : rawSlug;
 if (!slug) {
   Astro.response.status = 404;
 }
@@ -87,3 +88,4 @@ const cover = imgSrc((post as any)?.media?.wixMedia?.image || (post as any)?.cov
     )
   }
 </SiteLayout>
+
