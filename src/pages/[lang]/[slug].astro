@@ -27,8 +27,8 @@ if (slug === 'blog') {
   return Astro.redirect(localePath(locale, '/blog'), 301);
 }
 
-// `home` is rendered here after middleware rewrites `/sv/` and `/lt/` to
-// `/{se|lt}/home`. Public `/sv/home` and `/sv/startsida` already 301 in middleware.
+// `home` is rendered here after middleware rewrites `/sv` and `/lt` to
+// `/{se|lt}/home`. Public `/sv/startsida`, `/lt/pradzia`, and `/sv|/lt/home` 301 to locale roots.
 
 const policy = isPolicyPage(slug) ? slug : undefined;
 ---

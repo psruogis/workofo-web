@@ -1,6 +1,6 @@
 /** Public Swedish slugs; CMS keys and English URLs remain unchanged. */
 const pagePaths: Record<string, string> = {
-  // Locale root is the homepage; legacy /startsida 301s there via middleware.
+  // Locale root is the homepage; legacy /startsida 301s to /sv via middleware.
   '/home': '/',
   '/product': '/produkt',
   '/about': '/om-oss',

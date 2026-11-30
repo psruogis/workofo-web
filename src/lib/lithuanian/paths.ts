@@ -1,5 +1,5 @@
 const paths: Record<string, string> = {
-  // Locale root is the homepage; legacy /pradzia 301s there via middleware.
+  // Locale root is the homepage; legacy /pradzia 301s to /lt via middleware.
   '/home': '/',
   '/product': '/produktas',
   '/about': '/apie-mus',

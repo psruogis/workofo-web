@@ -5,8 +5,8 @@ import { translateLocalizedHtml } from './lib/swedish/html';
 import { swedishInternalPath, swedishPublicPath } from './lib/swedish/paths';
 import { lithuanianInternalPath, lithuanianPublicPath } from './lib/lithuanian/paths';
 
-const LOCALE_HOME_FINGERPRINT = 'workofo-locale-home-891441d-v4';
-const MW_FINGERPRINT = 'ffd4c04-v4';
+const LOCALE_HOME_FINGERPRINT = 'workofo-locale-home-891441d-v5';
+const MW_FINGERPRINT = 'seo-remain-v5';
 
 type WorkofoLocals = {
   /** Set before context.rewrite so re-entered middleware serves /se|/lt pages instead of 301ing them. */
@@ -80,8 +80,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.redirect('/sv' + context.url.search, 301);
   }
 
-  // Locale roots + public legacy home aliases: rewrite to homepage, never slash-bounce.
-  if (isLocaleRoot(pathname) || isPublicLegacyLocaleHome(pathname)) {
+  // Legacy public home aliases → slashless locale roots (one 301; CDN may also strip trailing slash).
+  // Keep workofoInternalRewrite guard below so /sv|/lt themselves never fight slash rules.
+  if (isPublicLegacyLocaleHome(pathname)) {
+    const target = pathname.startsWith('/lt') ? '/lt' : '/sv';
+    return context.redirect(target + context.url.search, 301);
+  }
+
+  // Locale roots only: rewrite to homepage at slashless `/sv` / `/lt` (200). Never slash-bounce.
+  if (isLocaleRoot(pathname)) {
     const urlLocale = pathname.startsWith('/lt') ? 'lt' : 'sv';
     const routeLocale = urlLocale === 'sv' ? 'se' : 'lt';
     const publicPath = `/${urlLocale}`;

@@ -57,6 +57,11 @@ export const CONFIRMED_POST_REDIRECTS: Record<string, string> = {
     '/blog/summer-vacation-challenges-to-workforce-management-be-prepared',
   '10-best-workforce-optimization-software-for-your-business':
     '/blog/10-best-workforce-optimization-software-for-your-business',
+  // Short legacy slugs → current long blog URLs (Max OK 2026-11-30).
+  'workforce-optimization-software':
+    '/blog/10-best-workforce-optimization-software-for-your-business',
+  'contact-center-workforce-management':
+    '/blog/contact-center-workforce-management-made-easy-tips-and-tricks',
 };
 
 /**
@@ -134,10 +139,13 @@ export function legacyPathRedirect(pathname: string): string | null {
   if (path === '/lt/logistics-scheduling-software') return '/lt/sektoriai/logistika';
   if (path === '/lt/retail-scheduling-software') return '/lt/sektoriai/mazmenine-prekyba';
 
-  // Legacy homepage aliases
+  // Legacy homepage / privacy / demo aliases
   if (path === '/home') return '/';
-  // Locale home aliases are handled in middleware via rewrite (no HTTP redirect).
-  // Never redirect between /sv ↔ /sv/ or /lt ↔ /lt/ (loop with edge rules).
+  if (path === '/privacy-policy') return '/privacy';
+  if (path === '/book-a-demo') return '/get-in-touch';
+  if (path === '/cookie-policy') return '/cookies';
+  // Locale home aliases (/sv/startsida, /lt/pradzia, /sv/home, …) 301 in middleware
+  // to slashless `/sv` / `/lt`. Never redirect between /sv ↔ /sv/ or /lt ↔ /lt/.
 
   // Confirmed /post/ → /blog/
   const postMatch = path.match(/^\/post\/([^/]+)$/);
@@ -145,11 +153,6 @@ export function legacyPathRedirect(pathname: string): string | null {
     const target = CONFIRMED_POST_REDIRECTS[postMatch[1]];
     if (target) return target;
   }
-
-  // Privacy / book-demo aliases
-  if (path === '/privacy-policy') return '/privacy';
-  if (path === '/book-a-demo') return '/get-in-touch';
-  if (path === '/cookie-policy') return '/cookies';
 
   return null;
 }
