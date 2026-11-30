@@ -3,6 +3,9 @@ import { isIndustrySlug, type IndustrySlug } from './solutions';
 import { swedishPublicPath } from './swedish/paths';
 import { lithuanianPublicPath } from './lithuanian/paths';
 
+/** Production site origin for canonical / hreflang. */
+export const SITE_ORIGIN = 'https://www.workofo.com';
+
 /** Path relative to locale root, always starting with `/` (e.g. `/home`, `/blog/foo`). */
 export function normalizePath(path = '/'): string {
   if (!path || path === '/') return '/';
@@ -11,24 +14,49 @@ export function normalizePath(path = '/'): string {
 
 /**
  * Build a locale-aware href. English (default) has no `/en` prefix.
- * Examples: localePath('en','/home') → '/home'; localePath('se','/home') → '/sv/startsida'
+ * Locale homepages: EN `/`, SV `/sv/`, LT `/lt/`.
  */
 export function localePath(locale: Locale, path = '/'): string {
   const p = normalizePath(path);
-  if (locale === 'se') return `/sv${swedishPublicPath(p)}`;
-  if (locale === 'lt') return `/lt${lithuanianPublicPath(p)}`;
+  if (locale === 'se') {
+    const pub = swedishPublicPath(p);
+    if (pub === '/') return '/sv/';
+    return `/sv${pub}`;
+  }
+  if (locale === 'lt') {
+    const pub = lithuanianPublicPath(p);
+    if (pub === '/') return '/lt/';
+    return `/lt${pub}`;
+  }
   if (locale === DEFAULT_LOCALE) {
     if (p === '/cookie-policy') return '/cookies';
     return p === '/' ? '/' : p;
   }
-  if (p === '/') return `/${locale}/home`;
+  if (p === '/') return `/${locale}/`;
   return `/${locale}${p}`;
+}
+
+/** Absolute HTTPS www canonical for a locale-relative path. */
+export function canonicalUrl(locale: Locale, path = '/', host?: string): string {
+  const origin =
+    host === 'workofo.com' || host === 'www.workofo.com' || !host ? SITE_ORIGIN : `https://${host}`;
+  return `${origin}${localePath(locale, path)}`;
 }
 
 /** Canonical industry URLs: `/industries/{slug}` (EN unprefixed). */
 export function industryPath(locale: Locale, slug: IndustrySlug): string {
   return localePath(locale, `/industries/${slug}`);
 }
+
+/** Confirmed legacy /post/ → /blog/ mappings (content-verified). */
+export const CONFIRMED_POST_REDIRECTS: Record<string, string> = {
+  'how-workforce-management-solutions-can-reduce-costs':
+    '/blog/how-workforce-management-solutions-can-reduce-costs',
+  'summer-vacation-challenges-to-workforce-management-be-prepared':
+    '/blog/summer-vacation-challenges-to-workforce-management-be-prepared',
+  '10-best-workforce-optimization-software-for-your-business':
+    '/blog/10-best-workforce-optimization-software-for-your-business',
+};
 
 /**
  * Map legacy public paths to the current canonical pathname.
@@ -37,21 +65,29 @@ export function industryPath(locale: Locale, slug: IndustrySlug): string {
 export function legacyPathRedirect(pathname: string): string | null {
   const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
 
-  if (path === '/retail-scheduling-software') {
-    return '/industries/retail';
-  }
+  // EN ranking / short industry aliases
+  if (path === '/aviation-scheduling-software') return '/industries/aviation';
+  if (path === '/contact-centre-scheduling-software') return '/industries/contact-centre';
+  if (path === '/restaurant-scheduling-software') return '/industries/restaurants';
+  if (path === '/logistics-scheduling-software') return '/industries/logistics';
+  if (path === '/retail') return '/industries/retail';
+  if (path === '/retail-scheduling-software') return '/industries/retail';
 
   // About alias → canonical About page
   if (path === '/about-us') return '/about';
   const locAboutUs = path.match(/^\/(sv|lt)\/about-us$/);
-  if (locAboutUs) return `/${locAboutUs[1]}/about`;
+  if (locAboutUs) return localePath(locAboutUs[1] === 'sv' ? 'se' : 'lt', '/about');
 
   // English used to live under `/en/…`; strip and remap.
   if (path === '/en' || path === '/en/') return '/';
   if (path.startsWith('/en/')) {
     const rest = path.slice(3) || '/';
-    if (rest === '/home') return '/';
-    if (rest === '/retail-scheduling-software') return '/industries/retail';
+    if (rest === '/home' || rest === '/') return '/';
+    if (rest === '/retail-scheduling-software' || rest === '/retail') return '/industries/retail';
+    if (rest === '/aviation-scheduling-software') return '/industries/aviation';
+    if (rest === '/contact-centre-scheduling-software') return '/industries/contact-centre';
+    if (rest === '/restaurant-scheduling-software') return '/industries/restaurants';
+    if (rest === '/logistics-scheduling-software') return '/industries/logistics';
     const enSolutions = rest.match(/^\/solutions\/([^/]+)$/);
     if (enSolutions && isIndustrySlug(enSolutions[1])) {
       return `/industries/${enSolutions[1]}`;
@@ -72,12 +108,48 @@ export function legacyPathRedirect(pathname: string): string | null {
   // Prefixed locales: `/sv|lt/solutions/{slug}` and ranking slug
   const locSolutions = path.match(/^\/(sv|lt)\/solutions\/([^/]+)$/);
   if (locSolutions && isIndustrySlug(locSolutions[2])) {
-    return `/${locSolutions[1]}/industries/${locSolutions[2]}`;
+    return localePath(locSolutions[1] === 'sv' ? 'se' : 'lt', `/industries/${locSolutions[2]}`);
   }
   const locRetail = path.match(/^\/(sv|lt)\/retail-scheduling-software$/);
   if (locRetail) {
-    return `/${locRetail[1]}/industries/retail`;
+    return localePath(locRetail[1] === 'sv' ? 'se' : 'lt', '/industries/retail');
   }
+
+  // Swedish legacy industry / privacy aliases (brief §3)
+  if (path === '/sv/contact-centre-scheduling-software') return '/sv/branscher/kontaktcenter';
+  if (path === '/sv/restaurant-scheduling-software') return '/sv/branscher/restauranger';
+  if (path === '/sv/retail') return '/sv/branscher/handel';
+  if (path === '/sv/privacy-policy') return '/sv/integritetspolicy';
+  if (path === '/sv/aviation-scheduling-software') return '/sv/branscher/flygplatser';
+  if (path === '/sv/logistics-scheduling-software') return '/sv/branscher/logistik';
+  if (path === '/sv/retail-scheduling-software') return '/sv/branscher/handel';
+
+  // Lithuanian legacy industry / privacy aliases (same shape as EN/SV)
+  if (path === '/lt/contact-centre-scheduling-software') return '/lt/sektoriai/kontaktu-centrai';
+  if (path === '/lt/restaurant-scheduling-software') return '/lt/sektoriai/restoranai';
+  if (path === '/lt/retail') return '/lt/sektoriai/mazmenine-prekyba';
+  if (path === '/lt/privacy-policy') return '/lt/privatumo-politika';
+  if (path === '/lt/aviation-scheduling-software') return '/lt/sektoriai/aviacija';
+  if (path === '/lt/logistics-scheduling-software') return '/lt/sektoriai/logistika';
+  if (path === '/lt/retail-scheduling-software') return '/lt/sektoriai/mazmenine-prekyba';
+
+  // Legacy homepage aliases
+  if (path === '/home') return '/';
+  if (path === '/sv/startsida' || path === '/sv/home') return '/sv/';
+  if (path === '/lt/pradzia' || path === '/lt/home') return '/lt/';
+  if (path === '/se/startsida' || path === '/se/home' || path === '/se') return '/sv/';
+
+  // Confirmed /post/ → /blog/
+  const postMatch = path.match(/^\/post\/([^/]+)$/);
+  if (postMatch) {
+    const target = CONFIRMED_POST_REDIRECTS[postMatch[1]];
+    if (target) return target;
+  }
+
+  // Privacy / book-demo aliases
+  if (path === '/privacy-policy') return '/privacy';
+  if (path === '/book-a-demo') return '/get-in-touch';
+  if (path === '/cookie-policy') return '/cookies';
 
   return null;
 }

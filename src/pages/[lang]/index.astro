@@ -1,11 +1,15 @@
 ---
+/**
+ * Locale roots `/sv/` and `/lt/` (and internal `/se/`) render the homepage.
+ * English `/en` is stripped to `/`.
+ */
+import CmsPage from '../../components/CmsPage.astro';
 import { isLocale, type Locale } from '../../lib/locales';
-import { localePath } from '../../lib/paths';
 
 const raw = Astro.params.lang;
-if (!isLocale(raw)) {
+if (!isLocale(raw) || raw === 'en') {
   return Astro.redirect('/', 301);
 }
 const locale = raw as Locale;
-return Astro.redirect(localePath(locale, '/'), 301);
 ---
+<CmsPage locale={locale} slug="home" />

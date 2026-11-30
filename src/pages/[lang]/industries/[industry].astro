@@ -14,7 +14,7 @@ const rawLang = Astro.params.lang;
 const industry = Astro.params.industry;
 
 if (!isLocale(rawLang) || !isIndustrySlug(industry)) {
-  return Astro.redirect('/industries/retail', 302);
+  return new Response('Not found', { status: 404 });
 }
 
 const locale = rawLang as Locale;

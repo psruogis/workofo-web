@@ -87,6 +87,10 @@ const seoDescription = usesEnglishHomeContent
   : undefined;
 
 const pathWithoutLang = slug === 'home' ? '/' : `/${slug}`;
+const isMissing = result.status === 'not_found' || result.status === 'not_translated';
+if (isMissing) {
+  Astro.response.status = 404;
+}
 ---
 
 <SiteLayout
@@ -95,6 +99,7 @@ const pathWithoutLang = slug === 'home' ? '/' : `/${slug}`;
   description={seoDescription}
   pathWithoutLang={pathWithoutLang}
   navPages={navPages}
+  indexable={!isMissing}
 >
   {
     result.status === 'ok' && (

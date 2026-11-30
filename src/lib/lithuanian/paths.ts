@@ -1,5 +1,6 @@
 const paths: Record<string, string> = {
-  '/home': '/pradzia',
+  // Locale root is the homepage; legacy /pradzia 301s there via middleware.
+  '/home': '/',
   '/product': '/produktas',
   '/about': '/apie-mus',
   '/jobs': '/karjera',
@@ -28,6 +29,7 @@ const paths: Record<string, string> = {
 };
 const internal = Object.fromEntries(Object.entries(paths).map(([key, value]) => [value, key]));
 internal['/slapuku-politika'] = '/cookie-policy';
+internal['/pradzia'] = '/home';
 
 export function lithuanianInternalPath(path: string): string {
   return internal[path] ?? path.replace(/^\/tinklarastis\//, '/blog/');

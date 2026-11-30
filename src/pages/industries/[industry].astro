@@ -13,7 +13,7 @@ import { listNavPages } from '../../lib/cms';
 
 const industry = Astro.params.industry;
 if (!isIndustrySlug(industry)) {
-  return Astro.redirect('/industries/retail', 302);
+  return new Response('Not found', { status: 404 });
 }
 
 const navPages = await listNavPages('en');

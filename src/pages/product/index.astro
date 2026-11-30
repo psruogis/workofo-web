@@ -15,6 +15,5 @@ const navPages = await listNavPages(locale);
   navPages={navPages}
   headerBlend={true}
 >
-  <link slot="seo-tags" rel="canonical" href={`https://${Astro.url.host}/product`} />
   <ProductOverview locale={locale} />
 </SiteLayout>

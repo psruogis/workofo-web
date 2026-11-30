@@ -12,7 +12,7 @@ const rawLang = Astro.params.lang;
 const slug = Astro.params.slug;
 
 if (!isLocale(rawLang) || !slug) {
-  return Astro.redirect('/', 302);
+  return new Response('Not found', { status: 404 });
 }
 
 const locale = rawLang as Locale;
@@ -24,8 +24,11 @@ if (locale === 'en') {
 }
 
 if (slug === 'blog') {
-  return Astro.redirect(localePath(locale, '/blog'), 302);
+  return Astro.redirect(localePath(locale, '/blog'), 301);
 }
+
+// `home` is rendered here after middleware rewrites `/sv/` and `/lt/` to
+// `/{se|lt}/home`. Public `/sv/home` and `/sv/startsida` already 301 in middleware.
 
 const policy = isPolicyPage(slug) ? slug : undefined;
 ---

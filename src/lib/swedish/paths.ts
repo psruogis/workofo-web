@@ -1,6 +1,7 @@
 /** Public Swedish slugs; CMS keys and English URLs remain unchanged. */
 const pagePaths: Record<string, string> = {
-  '/home': '/startsida',
+  // Locale root is the homepage; legacy /startsida 301s there via middleware.
+  '/home': '/',
   '/product': '/produkt',
   '/about': '/om-oss',
   '/jobs': '/jobb',
@@ -29,6 +30,8 @@ const pagePaths: Record<string, string> = {
 };
 const internalPaths = Object.fromEntries(Object.entries(pagePaths).map(([internal, publicPath]) => [publicPath, internal]));
 internalPaths['/cookiepolicy'] = '/cookie-policy';
+// Legacy homepage slug → internal home (public canonical is /sv/).
+internalPaths['/startsida'] = '/home';
 
 function mapPath(path: string, mapping: Record<string, string>): string {
   const suffixIndex = path.search(/[?#]/);

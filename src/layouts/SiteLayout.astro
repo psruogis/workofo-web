@@ -2,7 +2,7 @@
 import { LOCALES, LOCALE_LABELS, LOCALE_NAMES, htmlLang, ui, type Locale } from '../lib/locales';
 import { LOGIN_URL, SITE_NAME } from '../lib/config';
 import { isIndustrySlug, listIndustrySolutions, type IndustrySlug } from '../lib/solutions';
-import { localePath, industryPath, normalizePath } from '../lib/paths';
+import { localePath, industryPath, normalizePath, canonicalUrl } from '../lib/paths';
 import FlagIcon from '../components/FlagIcon.astro';
 import { swedishCopy, translateCopy } from '../lib/swedish/copy';
 import { lithuanianText } from '../lib/lithuanian/copy';
@@ -17,9 +17,22 @@ type Props = {
   pathWithoutLang?: string;
   navPages?: NavPage[];
   headerBlend?: boolean;
+  /** When false, omit hreflang/canonical so 404s are not presented as indexable. */
+  indexable?: boolean;
+  /** Emit a single self-referencing canonical (skip when Wix SEO.Tags already provides one). */
+  emitCanonical?: boolean;
 };
 
-const { locale, title, description, pathWithoutLang = '', navPages = [], headerBlend = false } = Astro.props;
+const {
+  locale,
+  title,
+  description,
+  pathWithoutLang = '',
+  navPages = [],
+  headerBlend = false,
+  indexable = true,
+  emitCanonical = false,
+} = Astro.props;
 const lang = htmlLang(locale);
 // Match canonical tags: always https + www on production (Astro.url.origin can be http behind the proxy).
 const hreflangHost = Astro.url.host === 'workofo.com' || Astro.url.host === 'www.workofo.com'
@@ -27,6 +40,7 @@ const hreflangHost = Astro.url.host === 'workofo.com' || Astro.url.host === 'www
   : Astro.url.host;
 const origin = `https://${hreflangHost}`;
 const currentPath = normalizePath(pathWithoutLang);
+const pageCanonical = canonicalUrl(locale, currentPath, Astro.url.host);
 
 /** CMS pages that live under the Company dropdown — keep out of the flat nav. */
 const COMPANY_NAV_SLUGS = new Set(['jobs', 'get-in-touch', 'about', 'about-us', 'contact']);
@@ -192,13 +206,16 @@ function alternateHref(targetLocale: Locale): string {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {title && <title>{title}</title>}
     {description && <meta name="description" content={description} />}
+    {!indexable && <meta name="robots" content="noindex, nofollow" />}
     <slot name="seo-tags" />
+    {indexable && emitCanonical && <link rel="canonical" href={pageCanonical} />}
     {
-      LOCALES.map((l) => (
-        <link rel="alternate" hreflang={htmlLang(l)} href={alternateHref(l)} />
-      ))
+      indexable &&
+        LOCALES.map((l) => (
+          <link rel="alternate" hreflang={htmlLang(l)} href={alternateHref(l)} />
+        ))
     }
-    <link rel="alternate" hreflang="x-default" href={alternateHref('en')} />
+    {indexable && <link rel="alternate" hreflang="x-default" href={alternateHref('en')} />}
     <slot name="head" />
   </head>
   <body class:list={[{ 'product-page-shell': headerBlend }]}>

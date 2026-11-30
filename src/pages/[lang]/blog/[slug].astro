@@ -1,0 +1,77 @@
+---
+/**
+ * Prefixed blog posts for SV/LT. Do not register wixMetadata here —
+ * EN `/blog/[slug]` owns the Blog sitemap entry.
+ */
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import RicosContentViewer from '../../../components/RicosContentViewer';
+import { translateSwedishRichContent } from '../../../lib/swedish/copy';
+import { isLocale, type Locale, ui } from '../../../lib/locales';
+import { getBlogPostBySlug, formatPostDate } from '../../../lib/blog';
+import { listNavPages } from '../../../lib/cms';
+import { imgSrc } from '../../../lib/rich';
+import { localePath } from '../../../lib/paths';
+
+const rawLang = Astro.params.lang;
+const slug = Astro.params.slug;
+
+if (!isLocale(rawLang) || !slug) {
+  Astro.response.status = 404;
+}
+const locale = (isLocale(rawLang) ? rawLang : 'en') as Locale;
+
+if (locale === 'en' && slug) {
+  return Astro.redirect(localePath('en', `/blog/${slug}`), 301);
+}
+
+const [{ post, error }, navPages] = await Promise.all([
+  slug ? getBlogPostBySlug(slug) : Promise.resolve({ post: null as null }),
+  listNavPages(locale),
+]);
+
+const missing = !slug || (!post && !error);
+if (missing) {
+  Astro.response.status = 404;
+}
+
+const title = (post as any)?.title || (missing ? ui('pageNotFound', locale) : 'Blog post');
+const cover = imgSrc((post as any)?.media?.wixMedia?.image || (post as any)?.coverImage, 1200, 630);
+---
+
+<SiteLayout
+  locale={locale}
+  title={missing ? title : ''}
+  pathWithoutLang={slug ? `/blog/${slug}` : '/blog'}
+  navPages={navPages}
+  indexable={!missing}
+>
+  {
+    missing ? (
+      <section class="not-translated">
+        <h1 data-split data-reveal>{ui('pageNotFound', locale)}</h1>
+        <p>
+          <a href={localePath(locale, '/blog')}>{ui('blog', locale)}</a>
+        </p>
+      </section>
+    ) : (
+      <article class="blog-post" data-reveal>
+        {error && <p class="dev-msg">{error}</p>}
+        {
+          post && (
+            <>
+              <nav aria-label="Breadcrumb" class="blog-breadcrumb">
+                <a href={localePath(locale, '/blog')}>Blog</a>
+                <span aria-hidden="true">/</span>
+                <span class="blog-breadcrumb__current">{(post as any).title}</span>
+              </nav>
+              <h1 data-split data-reveal>{(post as any).title}</h1>
+              <p class="blog-card__meta t-overline">{formatPostDate((post as any).firstPublishedDate, locale)}</p>
+              {cover && <img class="blog-post__cover" src={cover} alt="" />}
+              <RicosContentViewer client:only="react" content={translateSwedishRichContent((post as any).richContent, locale)} />
+            </>
+          )
+        }
+      </article>
+    )
+  }
+</SiteLayout>
