@@ -322,22 +322,20 @@ export default function ContactBookDemo({
               <div className="contact-demo__trust" data-reveal>
                 <p className="contact-demo__trust-label">Used by multi-site teams across Europe</p>
                 <div className="contact-demo__logos" aria-label="Customers">
-                  {[CLIENT_LOGOS.slice(0, 3), CLIENT_LOGOS.slice(3)].map((row, rowIndex) => (
-                    <ul className="logo-proof__row contact-demo__logos-row" key={rowIndex}>
-                      {row.map((item) => {
-                        const w = logoWidth(item.name);
-                        return (
-                          <li
-                            className="logo-proof__item"
-                            key={item.name}
-                            style={w ? ({ '--logo-w': `${w}px` } as CSSProperties) : undefined}
-                          >
-                            <img src={item.image} alt={item.name} loading="lazy" decoding="async" />
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ))}
+                  <ul className="logo-proof__row contact-demo__logos-row">
+                    {CLIENT_LOGOS.map((item) => {
+                      const w = logoWidth(item.name);
+                      return (
+                        <li
+                          className="logo-proof__item"
+                          key={item.name}
+                          style={w ? ({ '--logo-w': `${w}px` } as CSSProperties) : undefined}
+                        >
+                          <img src={item.image} alt={item.name} loading="lazy" decoding="async" />
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
               </div>
             </div>

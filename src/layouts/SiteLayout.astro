@@ -21,7 +21,8 @@ type Props = {
 
 const { locale, title, description, pathWithoutLang = '', navPages = [], headerBlend = false } = Astro.props;
 const lang = htmlLang(locale);
-const origin = Astro.url.origin;
+// Match canonical tags: always https (Astro.url.origin can be http behind the proxy).
+const origin = `https://${Astro.url.host}`;
 const currentPath = normalizePath(pathWithoutLang);
 
 /** CMS pages that live under the Company dropdown — keep out of the flat nav. */

@@ -136,13 +136,23 @@ a {
 h1,
 h2,
 h3,
+h4,
+h5,
 .t-h1,
 .t-h2,
-.t-h3 {
+.t-h3,
+.t-h4,
+.t-h5,
+.h1,
+.h2,
+.h3,
+.h4,
+.h5 {
   font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: var(--tracking);
   color: var(--foreground);
+  text-wrap: balance;
 }
 
 h1,
@@ -175,24 +185,16 @@ h3,
 h4,
 .t-h4,
 .h4 {
-  font-family: var(--font-display);
-  font-weight: 600;
   font-size: var(--text-h4);
   line-height: 1.35;
-  letter-spacing: var(--tracking);
-  color: var(--foreground);
   margin: 0 0 var(--space-xs);
 }
 
 h5,
 .t-h5,
 .h5 {
-  font-family: var(--font-display);
-  font-weight: 600;
   font-size: var(--text-h5);
   line-height: 1.4;
-  letter-spacing: var(--tracking);
-  color: var(--foreground);
   margin: 0 0 var(--space-xs);
 }
 
@@ -204,6 +206,7 @@ h5,
   text-transform: uppercase;
   color: var(--accent);
   margin: 0 0 var(--space-sm);
+  text-wrap: balance;
 }
 
 .t-caption {
@@ -226,6 +229,22 @@ h5,
   color: var(--muted);
   max-width: 36rem;
   margin: 0 auto var(--space-lg);
+  text-wrap: pretty;
+}
+
+/*
+ * Section ledes / display lines that are not semantic headings or .lede/.lead.
+ * Covers EN, /se, /lt (same class tokens). Prefer pretty for multi-sentence ledes.
+ */
+[class$='__lede'],
+[class$='__eyebrow'],
+.about-lead,
+.about-story__close,
+.about-story__pull,
+.jobs-lead,
+.customers-lead,
+.contact-lead {
+  text-wrap: pretty;
 }
 
 .muted {
@@ -2904,31 +2923,7 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   }
 }
 
-/* Balanced wrap for display copy — headings, eyebrows, key ledes (not body) */
-.hero--en h1,
-.hero--en .hero__eyebrow,
-.hero--en .hero__copy .lede,
-.home-features__intro h2,
-.home-features__lede,
-.capacity-calc__intro h2,
-.capacity-calc__eyebrow,
-.capacity-calc__lede,
-.arlanda-case__copy h2,
-.arlanda-case__eyebrow,
-.arlanda-case__lede,
-.home-announce__copy h2,
-.home-announce__eyebrow,
-.home-announce__lede,
-.home-stats__intro h2,
-.home-stats__eyebrow,
-.home-journey__intro h2,
-.home-journey__eyebrow,
-.home-journey__lede,
-.home-faq__intro h2,
-.home-faq__intro .home-journey__eyebrow,
-.home-faq__intro .home-journey__lede {
-  text-wrap: balance;
-}
+/* Headings/ledes now wrap via global type tokens (h1–h5, .lede, *__lede / *__eyebrow). */
 
 /* EN home eyebrows — +1–2px, sharper (accent token on light; stronger white on dark) */
 .hero--en .hero__eyebrow,
@@ -7423,32 +7418,34 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   line-height: 1.4;
   color: var(--muted-soft);
 }
-/* Homepage logo-proof marks in two rows under steps */
+/* Book a demo: five smaller partner marks in one row */
 .contact-demo__logos {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1.25rem;
   width: 100%;
   margin: 0;
 }
 
 .contact-demo__logos-row {
-  justify-content: flex-start;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-content: stretch;
+  justify-items: start;
   align-items: center;
-  flex-wrap: nowrap;
-  gap: 24px clamp(32px, 4vw, 56px);
-  width: auto;
+  gap: 0.75rem 1rem;
+  width: 100%;
   margin: 0;
   padding: 0;
 }
 .contact-demo__logos-row .logo-proof__item {
-  --logo-scale: 1;
-  height: 40px;
-  flex: 0 0 auto;
+  --logo-scale: 0.48;
+  height: 22px;
+  width: 100%;
+  flex: unset;
+  justify-content: flex-start;
 }
 .contact-demo__logos-row .logo-proof__item img {
-  max-height: 40px;
+  max-height: 22px;
+  max-width: 100%;
+  width: min(100%, calc(var(--logo-w, 96px) * var(--logo-scale)));
 }
 .contact-demo__card {
   flex: 1 1 32rem;
@@ -7622,18 +7619,22 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
 }
 
 @media (max-width: 900px) {
-  .contact-demo__logos {
-    gap: 1rem;
-  }
   .contact-demo__logos-row {
-    gap: 18px 32px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem 0.875rem;
   }
   .contact-demo__logos-row .logo-proof__item {
-    --logo-scale: 0.78;
-    height: 32px;
+    --logo-scale: 0.52;
+    height: 20px;
   }
   .contact-demo__logos-row .logo-proof__item img {
-    max-height: 32px;
+    max-height: 20px;
+  }
+}
+
+@media (max-width: 520px) {
+  .contact-demo__logos-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

@@ -46,6 +46,10 @@ export function legacyPathRedirect(pathname: string): string | null {
   const locAboutUs = path.match(/^\/(se|lt)\/about-us$/);
   if (locAboutUs) return `/${locAboutUs[1]}/about`;
 
+  // Old Swedish locale prefix was `/sv`; current site uses `/se`.
+  if (path === '/sv') return '/se';
+  if (path.startsWith('/sv/')) return `/se${path.slice(3)}`;
+
   // English used to live under `/en/…`; strip and remap.
   if (path === '/en' || path === '/en/') return '/';
   if (path.startsWith('/en/')) {

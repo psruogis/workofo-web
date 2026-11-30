@@ -6,7 +6,7 @@ import { lithuanianInternalPath, lithuanianPublicPath } from './lib/lithuanian/p
 
 /**
  * English is the default locale and must not use `/en/…` in public URLs.
- * Legacy industry slugs (`/retail-scheduling-software`, `/solutions/…`) 301 to `/industries/…`.
+ * Legacy `/sv` (old Swedish prefix) 301s to `/se`; industry slugs 301 to `/industries/…`.
  */
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
