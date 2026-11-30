@@ -6,7 +6,7 @@ export const DEFAULT_LOCALE: Locale = 'en';
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: 'EN',
   lt: 'LT',
-  se: 'SE',
+  se: 'SV',
 };
 
 export const LOCALE_NAMES: Record<Locale, string> = {
@@ -25,7 +25,7 @@ export function isModernHomeLocale(locale: Locale): boolean {
 }
 
 export function htmlLang(locale: Locale): string {
-  // Swedish uses ISO 639-1 "sv"; we keep URL segment as "se" per product brief.
+  // Swedish public URLs and hreflang use ISO 639-1 "sv"; CMS locale key stays "se".
   if (locale === 'se') return 'sv';
   return locale;
 }

@@ -55,10 +55,15 @@ export function swedishInternalPath(path: string): string {
 
 /** Local links only. Never changes URLs to another website. */
 export function swedishHref(href: string, origin?: string): string {
-  if (href === '/se' || href.startsWith('/se/')) return '/se' + swedishPublicPath(href.slice(3) || '/');
+  // Public Swedish prefix is `/sv`; rewrite leftover `/se` links too.
+  if (href === '/sv' || href.startsWith('/sv/') || href === '/se' || href.startsWith('/se/')) {
+    return '/sv' + swedishPublicPath(href.slice(3) || '/');
+  }
   if (origin && /^https?:\/\//.test(href)) {
     const url = new URL(href);
-    if (url.host === new URL(origin).host && url.pathname.startsWith('/se/')) return url.origin + swedishHref(url.pathname + url.search + url.hash);
+    if (url.host === new URL(origin).host && (url.pathname.startsWith('/sv/') || url.pathname.startsWith('/se/'))) {
+      return url.origin + swedishHref(url.pathname + url.search + url.hash);
+    }
   }
   return href;
 }

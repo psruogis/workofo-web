@@ -11,11 +11,11 @@ export function normalizePath(path = '/'): string {
 
 /**
  * Build a locale-aware href. English (default) has no `/en` prefix.
- * Examples: localePath('en','/home') → '/home'; localePath('se','/home') → '/se/startsida'
+ * Examples: localePath('en','/home') → '/home'; localePath('se','/home') → '/sv/startsida'
  */
 export function localePath(locale: Locale, path = '/'): string {
   const p = normalizePath(path);
-  if (locale === 'se') return `/se${swedishPublicPath(p)}`;
+  if (locale === 'se') return `/sv${swedishPublicPath(p)}`;
   if (locale === 'lt') return `/lt${lithuanianPublicPath(p)}`;
   if (locale === DEFAULT_LOCALE) {
     if (p === '/cookie-policy') return '/cookies';
@@ -43,12 +43,8 @@ export function legacyPathRedirect(pathname: string): string | null {
 
   // About alias → canonical About page
   if (path === '/about-us') return '/about';
-  const locAboutUs = path.match(/^\/(se|lt)\/about-us$/);
+  const locAboutUs = path.match(/^\/(sv|lt)\/about-us$/);
   if (locAboutUs) return `/${locAboutUs[1]}/about`;
-
-  // Old Swedish locale prefix was `/sv`; current site uses `/se`.
-  if (path === '/sv') return '/se';
-  if (path.startsWith('/sv/')) return `/se${path.slice(3)}`;
 
   // English used to live under `/en/…`; strip and remap.
   if (path === '/en' || path === '/en/') return '/';
@@ -73,12 +69,12 @@ export function legacyPathRedirect(pathname: string): string | null {
     return `/industries/${enSolutions[1]}`;
   }
 
-  // Prefixed locales: `/se|lt/solutions/{slug}` and ranking slug
-  const locSolutions = path.match(/^\/(se|lt)\/solutions\/([^/]+)$/);
+  // Prefixed locales: `/sv|lt/solutions/{slug}` and ranking slug
+  const locSolutions = path.match(/^\/(sv|lt)\/solutions\/([^/]+)$/);
   if (locSolutions && isIndustrySlug(locSolutions[2])) {
     return `/${locSolutions[1]}/industries/${locSolutions[2]}`;
   }
-  const locRetail = path.match(/^\/(se|lt)\/retail-scheduling-software$/);
+  const locRetail = path.match(/^\/(sv|lt)\/retail-scheduling-software$/);
   if (locRetail) {
     return `/${locRetail[1]}/industries/retail`;
   }

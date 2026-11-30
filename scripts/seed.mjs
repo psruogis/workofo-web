@@ -569,7 +569,7 @@ const sections = [
     subheading:
       'Forecast demand, apply real-world labor rules and automatically create optimized schedules around when and where work actually happens.',
     ctaLabel: 'Boka en demo',
-    ctaUrl: '/se/get-in-touch',
+    ctaUrl: '/sv/get-in-touch',
   }),
   section('se', 'home', 2, 'logoStrip', {
     heading: 'Some of our clients',
