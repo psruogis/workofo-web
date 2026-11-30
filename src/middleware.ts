@@ -5,13 +5,20 @@ import { translateLocalizedHtml } from './lib/swedish/html';
 import { swedishInternalPath, swedishPublicPath } from './lib/swedish/paths';
 import { lithuanianInternalPath, lithuanianPublicPath } from './lib/lithuanian/paths';
 
-const LOCALE_HOME_FINGERPRINT = 'workofo-locale-home-891441d-v2';
+const LOCALE_HOME_FINGERPRINT = 'workofo-locale-home-891441d-v4';
+const MW_FINGERPRINT = 'ffd4c04-v4';
+
+type WorkofoLocals = {
+  /** Set before context.rewrite so re-entered middleware serves /se|/lt pages instead of 301ing them. */
+  workofoInternalRewrite?: boolean;
+};
 
 function isLocaleRoot(pathname: string): boolean {
   return pathname === '/sv' || pathname === '/sv/' || pathname === '/lt' || pathname === '/lt/';
 }
 
-function isLegacyLocaleHome(pathname: string): boolean {
+/** Public-facing legacy home aliases only (never internal /se/* — those 301 to /sv). */
+function isPublicLegacyLocaleHome(pathname: string): boolean {
   return (
     pathname === '/sv/startsida' ||
     pathname === '/sv/startsida/' ||
@@ -20,7 +27,12 @@ function isLegacyLocaleHome(pathname: string): boolean {
     pathname === '/lt/pradzia' ||
     pathname === '/lt/pradzia/' ||
     pathname === '/lt/home' ||
-    pathname === '/lt/home/' ||
+    pathname === '/lt/home/'
+  );
+}
+
+function isExternalSeHomeAlias(pathname: string): boolean {
+  return (
     pathname === '/se' ||
     pathname === '/se/' ||
     pathname === '/se/startsida' ||
@@ -33,16 +45,24 @@ function isLegacyLocaleHome(pathname: string): boolean {
 /**
  * Serve SV/LT homepages with HTTP 200 at every known alias — never 301 between
  * slash variants (that fights CDN/RM and loops).
+ *
+ * Critical: context.rewrite re-runs this middleware on the internal /se|/lt path.
+ * Without a locals guard, `/se/* → /sv/*` would 301 the rewrite target and 508-loop.
  */
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
+  const locals = context.locals as WorkofoLocals;
 
-  // Deploy fingerprint: every response that passes through this middleware.
   const stamp = (response: Response) => {
     const headers = new Headers(response.headers);
-    headers.set('x-workofo-mw', 'ffd4c04-v3');
+    headers.set('x-workofo-mw', MW_FINGERPRINT);
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   };
+
+  // Internal rewrite re-entry: serve the CMS/Astro page as-is (no /se→/sv bounce).
+  if (locals.workofoInternalRewrite) {
+    return stamp(await next());
+  }
 
   if (/^\/(?:(?:en|se|sv|lt)\/)?(?:ai-transparency|ai-transparens|di-skaidrumas|terms|allmanna-villkor|bendrosios-salygos)\/?$/.test(pathname)) {
     return stamp(new Response('Not found', { status: 404 }));
@@ -55,33 +75,39 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return new Response('Not found', { status: 404 });
   }
 
-  // Locale roots + legacy home aliases: ALWAYS rewrite to homepage, never redirect.
-  if (isLocaleRoot(pathname) || isLegacyLocaleHome(pathname)) {
+  // External hits on old /se home aliases → public /sv (CDN may strip trailing slash).
+  if (isExternalSeHomeAlias(pathname)) {
+    return context.redirect('/sv' + context.url.search, 301);
+  }
+
+  // Locale roots + public legacy home aliases: rewrite to homepage, never slash-bounce.
+  if (isLocaleRoot(pathname) || isPublicLegacyLocaleHome(pathname)) {
     const urlLocale = pathname.startsWith('/lt') ? 'lt' : 'sv';
     const routeLocale = urlLocale === 'sv' ? 'se' : 'lt';
-    const publicPath = pathname.endsWith('/') ? `/${urlLocale}/` : `/${urlLocale}`;
+    const publicPath = `/${urlLocale}`;
 
+    locals.workofoInternalRewrite = true;
     const response = await context.rewrite(`/${routeLocale}/home`);
     if (!response.headers.get('content-type')?.includes('text/html')) {
       return response;
     }
     let html = translateLocalizedHtml(await response.text(), 'home', context.url.origin, routeLocale);
     if (response.status === 200) {
-      html = normalizeSeoHtml(html, publicPath.replace(/\/$/, '') || publicPath, context.url.host);
+      html = normalizeSeoHtml(html, publicPath, context.url.host);
     }
     const headers = new Headers(response.headers);
     headers.delete('content-length');
     headers.delete('etag');
     headers.set('content-language', urlLocale);
     headers.set('x-workofo-fix', LOCALE_HOME_FINGERPRINT);
-    headers.set('x-workofo-mw', 'ffd4c04-v3');
+    headers.set('x-workofo-mw', MW_FINGERPRINT);
     headers.set('cache-control', 'private, no-store, max-age=0, must-revalidate');
     headers.set('cdn-cache-control', 'no-store');
     headers.set('cloudflare-cdn-cache-control', 'no-store');
     return new Response(html, { status: 200, headers });
   }
 
-  // Remaining /se/* → /sv/*
+  // External /se/* bookmarks → public /sv/* (internal rewrites never reach here).
   if (pathname === '/se' || pathname.startsWith('/se/')) {
     const url = new URL(context.url);
     url.pathname = pathname === '/se' || pathname === '/se/' ? '/sv' : `/sv${pathname.slice(3)}`;
@@ -93,49 +119,58 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.redirect(legacyTarget + context.url.search, 301);
   }
 
-  const urlLocale = pathname.match(/^\/(sv|lt)\//)?.[1];
+  const urlLocale = pathname.match(/^\/(sv|lt)(\/|$)/)?.[1];
   if (urlLocale === 'sv' || urlLocale === 'lt') {
-    const routeLocale = urlLocale === 'sv' ? 'se' : 'lt';
-    const publicSlug = urlLocale === 'lt' ? lithuanianPublicPath : swedishPublicPath;
-    const internalSlug = urlLocale === 'lt' ? lithuanianInternalPath : swedishInternalPath;
-    const rest = pathname.slice(3) || '/';
-    const publicRest = publicSlug(rest);
-    const publicPath = `/${urlLocale}${publicRest}`;
+    // Bare /sv and /lt already handled above; this covers /sv/... and /lt/...
+    if (pathname === '/sv' || pathname === '/sv/' || pathname === '/lt' || pathname === '/lt/') {
+      // unreachable safety
+    } else {
+      const routeLocale = urlLocale === 'sv' ? 'se' : 'lt';
+      const publicSlug = urlLocale === 'lt' ? lithuanianPublicPath : swedishPublicPath;
+      const internalSlug = urlLocale === 'lt' ? lithuanianInternalPath : swedishInternalPath;
+      const rest = pathname.slice(3) || '/';
+      const publicRest = publicSlug(rest);
+      const publicPath = `/${urlLocale}${publicRest === '/' ? '' : publicRest}`;
 
-    if (publicPath !== pathname && publicRest !== '/') {
-      return context.redirect(publicPath + context.url.search, 301);
-    }
+      // Canonicalize English/internal slugs under /sv|/lt to the public slug.
+      const normalizedPath = pathname.replace(/\/$/, '') || pathname;
+      const normalizedPublic = publicPath.replace(/\/$/, '') || publicPath;
+      if (normalizedPublic !== normalizedPath && publicRest !== '/') {
+        return context.redirect(publicPath + context.url.search, 301);
+      }
 
-    let internal = internalSlug(rest);
-    if (internal === '/' || internal === '') internal = '/home';
-    const rewritePath = `/${routeLocale}${internal === '/home' ? '/home' : internal}`;
-    const response = await context.rewrite(rewritePath);
-    if (!response.headers.get('content-type')?.includes('text/html') || (response.status !== 200 && response.status !== 404)) {
-      return response;
+      let internal = internalSlug(rest);
+      if (internal === '/' || internal === '') internal = '/home';
+      const rewritePath = `/${routeLocale}${internal === '/home' ? '/home' : internal}`;
+      locals.workofoInternalRewrite = true;
+      const response = await context.rewrite(rewritePath);
+      if (!response.headers.get('content-type')?.includes('text/html') || (response.status !== 200 && response.status !== 404)) {
+        return response;
+      }
+      const page = internal.slice(1) || 'home';
+      let html = translateLocalizedHtml(await response.text(), page === 'book-a-demo' ? 'get-in-touch' : page, context.url.origin, routeLocale);
+      let status = response.status;
+      if (
+        status === 200 &&
+        /class="not-translated"/i.test(html) &&
+        /Sidan hittades inte|Page not found|Puslapis nerastas|Inte översatt ännu|Not translated yet|Dar neišversta/i.test(html)
+      ) {
+        status = 404;
+      }
+      if (status === 200) {
+        html = normalizeSeoHtml(html, publicPath || `/${urlLocale}`, context.url.host);
+      }
+      const headers = new Headers(response.headers);
+      headers.delete('content-length');
+      headers.delete('etag');
+      headers.set('content-language', urlLocale === 'sv' ? 'sv' : 'lt');
+      if (status === 404) {
+        headers.set('cache-control', 'no-store');
+        headers.set('x-robots-tag', 'noindex');
+      }
+      headers.set('x-workofo-mw', MW_FINGERPRINT);
+      return new Response(html, { status, headers });
     }
-    const page = internal.slice(1) || 'home';
-    let html = translateLocalizedHtml(await response.text(), page === 'book-a-demo' ? 'get-in-touch' : page, context.url.origin, routeLocale);
-    let status = response.status;
-    if (
-      status === 200 &&
-      /class="not-translated"/i.test(html) &&
-      /Sidan hittades inte|Page not found|Puslapis nerastas|Inte översatt ännu|Not translated yet|Dar neišversta/i.test(html)
-    ) {
-      status = 404;
-    }
-    if (status === 200) {
-      html = normalizeSeoHtml(html, publicPath, context.url.host);
-    }
-    const headers = new Headers(response.headers);
-    headers.delete('content-length');
-    headers.delete('etag');
-    headers.set('content-language', urlLocale === 'sv' ? 'sv' : 'lt');
-    if (status === 404) {
-      headers.set('cache-control', 'no-store');
-      headers.set('x-robots-tag', 'noindex');
-    }
-    headers.set('x-workofo-mw', 'ffd4c04-v3');
-    return new Response(html, { status, headers });
   }
 
   const response = await next();
@@ -148,9 +183,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const headers = new Headers(response.headers);
     headers.delete('content-length');
     headers.delete('etag');
-    headers.set('x-workofo-mw', 'ffd4c04-v3');
+    headers.set('x-workofo-mw', MW_FINGERPRINT);
     return new Response(html, { status: response.status, headers });
   }
   return stamp(response);
 });
-
