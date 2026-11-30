@@ -90,6 +90,8 @@ const pathWithoutLang = slug === 'home' ? '/' : `/${slug}`;
 const isMissing = result.status === 'not_found' || result.status === 'not_translated';
 if (isMissing) {
   Astro.response.status = 404;
+  Astro.response.headers.set('cache-control', 'no-store');
+  Astro.response.headers.set('x-robots-tag', 'noindex');
 }
 ---
 

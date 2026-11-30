@@ -76,18 +76,29 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
     const page = internal.slice(1) || 'home';
     let html = translateLocalizedHtml(await response.text(), page === 'book-a-demo' ? 'get-in-touch' : page, context.url.origin, routeLocale);
-    if (response.status === 200) {
+    // Rewrite can drop Astro.response.status; restore real 404 for missing CMS pages.
+    let status = response.status;
+    if (
+      status === 200 &&
+      /class="not-translated"/i.test(html) &&
+      /Sidan hittades inte|Page not found|Puslapis nerastas|Inte översatt ännu|Not translated yet|Dar neišversta/i.test(html)
+    ) {
+      status = 404;
+    }
+    if (status === 200) {
       html = normalizeSeoHtml(html, publicPath, context.url.host);
     }
     const headers = new Headers(response.headers);
     headers.delete('content-length');
     headers.delete('etag');
     headers.set('content-language', urlLocale === 'sv' ? 'sv' : 'lt');
-    // Avoid sticky CDN caches of prior 301 experiments on locale roots.
-    if (isLocaleHome) {
+    if (isLocaleHome || status === 404) {
       headers.set('cache-control', 'no-store');
     }
-    return new Response(html, { status: response.status, headers });
+    if (status === 404) {
+      headers.set('x-robots-tag', 'noindex');
+    }
+    return new Response(html, { status, headers });
   }
 
   const response = await next();
