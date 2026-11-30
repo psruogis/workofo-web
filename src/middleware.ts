@@ -37,8 +37,15 @@ function isLegacyLocaleHome(pathname: string): boolean {
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
 
+  // Deploy fingerprint: every response that passes through this middleware.
+  const stamp = (response: Response) => {
+    const headers = new Headers(response.headers);
+    headers.set('x-workofo-mw', 'ffd4c04-v3');
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  };
+
   if (/^\/(?:(?:en|se|sv|lt)\/)?(?:ai-transparency|ai-transparens|di-skaidrumas|terms|allmanna-villkor|bendrosios-salygos)\/?$/.test(pathname)) {
-    return new Response('Not found', { status: 404 });
+    return stamp(new Response('Not found', { status: 404 }));
   }
 
   const unknownPost = pathname.match(/^\/post\/([^/]+)\/?$/);
@@ -67,6 +74,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     headers.delete('etag');
     headers.set('content-language', urlLocale);
     headers.set('x-workofo-fix', LOCALE_HOME_FINGERPRINT);
+    headers.set('x-workofo-mw', 'ffd4c04-v3');
     headers.set('cache-control', 'private, no-store, max-age=0, must-revalidate');
     headers.set('cdn-cache-control', 'no-store');
     headers.set('cloudflare-cdn-cache-control', 'no-store');
@@ -126,6 +134,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
       headers.set('cache-control', 'no-store');
       headers.set('x-robots-tag', 'noindex');
     }
+    headers.set('x-workofo-mw', 'ffd4c04-v3');
     return new Response(html, { status, headers });
   }
 
@@ -139,7 +148,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const headers = new Headers(response.headers);
     headers.delete('content-length');
     headers.delete('etag');
+    headers.set('x-workofo-mw', 'ffd4c04-v3');
     return new Response(html, { status: response.status, headers });
   }
-  return response;
+  return stamp(response);
 });
+
