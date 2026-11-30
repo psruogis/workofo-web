@@ -136,10 +136,7 @@ export function legacyPathRedirect(pathname: string): string | null {
 
   // Legacy homepage aliases
   if (path === '/home') return '/';
-  // Legacy home aliases → locale root (slashless; /sv/ also 200 via middleware).
-  if (path === '/sv/startsida' || path === '/sv/home') return '/sv';
-  if (path === '/lt/pradzia' || path === '/lt/home') return '/lt';
-  if (path === '/se/startsida' || path === '/se/home' || path === '/se') return '/sv';
+  // Locale home aliases are handled in middleware via rewrite (no HTTP redirect).
   // Never redirect between /sv ↔ /sv/ or /lt ↔ /lt/ (loop with edge rules).
 
   // Confirmed /post/ → /blog/

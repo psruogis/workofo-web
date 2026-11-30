@@ -5,80 +5,102 @@ import { translateLocalizedHtml } from './lib/swedish/html';
 import { swedishInternalPath, swedishPublicPath } from './lib/swedish/paths';
 import { lithuanianInternalPath, lithuanianPublicPath } from './lib/lithuanian/paths';
 
+const LOCALE_HOME_FINGERPRINT = 'workofo-locale-home-891441d-v2';
+
+function isLocaleRoot(pathname: string): boolean {
+  return pathname === '/sv' || pathname === '/sv/' || pathname === '/lt' || pathname === '/lt/';
+}
+
+function isLegacyLocaleHome(pathname: string): boolean {
+  return (
+    pathname === '/sv/startsida' ||
+    pathname === '/sv/startsida/' ||
+    pathname === '/sv/home' ||
+    pathname === '/sv/home/' ||
+    pathname === '/lt/pradzia' ||
+    pathname === '/lt/pradzia/' ||
+    pathname === '/lt/home' ||
+    pathname === '/lt/home/' ||
+    pathname === '/se' ||
+    pathname === '/se/' ||
+    pathname === '/se/startsida' ||
+    pathname === '/se/startsida/' ||
+    pathname === '/se/home' ||
+    pathname === '/se/home/'
+  );
+}
+
 /**
- * English is the default locale and must not use `/en/…` in public URLs.
- * Swedish public URLs use `/sv` (ISO 639-1); legacy `/se` 301s to `/sv`.
- * Locale homepages: serve 200 at BOTH `/sv` and `/sv/` (and `/lt` / `/lt/`)
- * so we never fight CDN or Redirect Manager slash rules.
+ * Serve SV/LT homepages with HTTP 200 at every known alias — never 301 between
+ * slash variants (that fights CDN/RM and loops).
  */
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
 
-  // Keep retired policy URLs out of the generic localized CMS route.
   if (/^\/(?:(?:en|se|sv|lt)\/)?(?:ai-transparency|ai-transparens|di-skaidrumas|terms|allmanna-villkor|bendrosios-salygos)\/?$/.test(pathname)) {
     return new Response('Not found', { status: 404 });
   }
 
-  // Unknown legacy /post/ slugs: real 404 (no soft redirect to homepage).
   const unknownPost = pathname.match(/^\/post\/([^/]+)\/?$/);
   if (unknownPost) {
     const target = legacyPathRedirect(pathname.replace(/\/$/, '') || pathname);
-    if (target) {
-      return context.redirect(target + context.url.search, 301);
-    }
+    if (target) return context.redirect(target + context.url.search, 301);
     return new Response('Not found', { status: 404 });
   }
 
-  // Global legacy redirects (industry ranking URLs, /home, privacy, confirmed /post/, …).
-  // Skip slash-only variants of locale roots — both forms must 200.
-  if (pathname !== '/sv/' && pathname !== '/lt/') {
-    const legacyTarget = legacyPathRedirect(pathname);
-    if (legacyTarget != null && legacyTarget !== pathname) {
-      return context.redirect(legacyTarget + context.url.search, 301);
+  // Locale roots + legacy home aliases: ALWAYS rewrite to homepage, never redirect.
+  if (isLocaleRoot(pathname) || isLegacyLocaleHome(pathname)) {
+    const urlLocale = pathname.startsWith('/lt') ? 'lt' : 'sv';
+    const routeLocale = urlLocale === 'sv' ? 'se' : 'lt';
+    const publicPath = pathname.endsWith('/') ? `/${urlLocale}/` : `/${urlLocale}`;
+
+    const response = await context.rewrite(`/${routeLocale}/home`);
+    if (!response.headers.get('content-type')?.includes('text/html')) {
+      return response;
     }
+    let html = translateLocalizedHtml(await response.text(), 'home', context.url.origin, routeLocale);
+    if (response.status === 200) {
+      html = normalizeSeoHtml(html, publicPath.replace(/\/$/, '') || publicPath, context.url.host);
+    }
+    const headers = new Headers(response.headers);
+    headers.delete('content-length');
+    headers.delete('etag');
+    headers.set('content-language', urlLocale);
+    headers.set('x-workofo-fix', LOCALE_HOME_FINGERPRINT);
+    headers.set('cache-control', 'private, no-store, max-age=0, must-revalidate');
+    headers.set('cdn-cache-control', 'no-store');
+    headers.set('cloudflare-cdn-cache-control', 'no-store');
+    return new Response(html, { status: 200, headers });
   }
 
-  // Legacy country-code prefix `/se` → language-code `/sv`.
+  // Remaining /se/* → /sv/*
   if (pathname === '/se' || pathname.startsWith('/se/')) {
     const url = new URL(context.url);
-    const rest = pathname === '/se' || pathname === '/se/' ? '/' : pathname.slice(3);
-    if (rest === '/' || rest === '/startsida' || rest === '/home') {
-      // Prefer slashless; both /sv and /sv/ 200 anyway.
-      url.pathname = '/sv';
-    } else {
-      url.pathname = `/sv${rest}`;
-    }
+    url.pathname = pathname === '/se' || pathname === '/se/' ? '/sv' : `/sv${pathname.slice(3)}`;
     return context.redirect(url.pathname + url.search, 301);
   }
 
-  // Do NOT redirect between /sv and /sv/ (or /lt and /lt/). Serving both
-  // as 200 breaks the edge/CDN slash fight that caused an infinite loop.
+  const legacyTarget = legacyPathRedirect(pathname);
+  if (legacyTarget != null && legacyTarget !== pathname) {
+    return context.redirect(legacyTarget + context.url.search, 301);
+  }
 
-  const urlLocale = pathname.match(/^\/(sv|lt)(?:\/|$)/)?.[1];
+  const urlLocale = pathname.match(/^\/(sv|lt)\//)?.[1];
   if (urlLocale === 'sv' || urlLocale === 'lt') {
     const routeLocale = urlLocale === 'sv' ? 'se' : 'lt';
     const publicSlug = urlLocale === 'lt' ? lithuanianPublicPath : swedishPublicPath;
     const internalSlug = urlLocale === 'lt' ? lithuanianInternalPath : swedishInternalPath;
-    // `/sv` → rest ''; `/sv/` → rest '/'; both are homepage.
-    const restRaw = pathname.slice(3);
-    const rest = restRaw === '' || restRaw === '/' ? '/' : restRaw;
+    const rest = pathname.slice(3) || '/';
     const publicRest = publicSlug(rest);
-    const isLocaleHome = publicRest === '/';
-    // Canonical public path keeps the request's slash form to avoid bounce.
-    const publicPath = isLocaleHome
-      ? pathname.endsWith('/')
-        ? `/${urlLocale}/`
-        : `/${urlLocale}`
-      : `/${urlLocale}${publicRest}`;
+    const publicPath = `/${urlLocale}${publicRest}`;
 
-    if (!isLocaleHome && publicPath !== pathname) {
+    if (publicPath !== pathname && publicRest !== '/') {
       return context.redirect(publicPath + context.url.search, 301);
     }
 
     let internal = internalSlug(rest);
     if (internal === '/' || internal === '') internal = '/home';
-
-    const rewritePath = internal === '/home' ? `/${routeLocale}/home` : `/${routeLocale}${internal}`;
+    const rewritePath = `/${routeLocale}${internal === '/home' ? '/home' : internal}`;
     const response = await context.rewrite(rewritePath);
     if (!response.headers.get('content-type')?.includes('text/html') || (response.status !== 200 && response.status !== 404)) {
       return response;
@@ -100,12 +122,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     headers.delete('content-length');
     headers.delete('etag');
     headers.set('content-language', urlLocale === 'sv' ? 'sv' : 'lt');
-    // Prevent sticky CDN caches of prior slash 301 experiments.
-    if (isLocaleHome || status === 404) {
-      headers.set('cache-control', 'private, no-store, max-age=0, must-revalidate');
-      headers.set('cdn-cache-control', 'no-store');
-    }
     if (status === 404) {
+      headers.set('cache-control', 'no-store');
       headers.set('x-robots-tag', 'noindex');
     }
     return new Response(html, { status, headers });
