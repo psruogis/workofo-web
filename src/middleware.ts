@@ -8,8 +8,8 @@ import { lithuanianInternalPath, lithuanianPublicPath } from './lib/lithuanian/p
 /**
  * English is the default locale and must not use `/en/…` in public URLs.
  * Swedish public URLs use `/sv` (ISO 639-1); legacy `/se` 301s to `/sv`.
- * Locale homepages are `/`, `/sv`, `/lt` (CDN strips trailing slashes).
- * Industry slugs 301 to `/industries/…`.
+ * Locale homepages: serve 200 at BOTH `/sv` and `/sv/` (and `/lt` / `/lt/`)
+ * so we never fight CDN or Redirect Manager slash rules.
  */
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
@@ -30,9 +30,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   // Global legacy redirects (industry ranking URLs, /home, privacy, confirmed /post/, …).
-  const legacyTarget = legacyPathRedirect(pathname);
-  if (legacyTarget != null && legacyTarget !== pathname) {
-    return context.redirect(legacyTarget + context.url.search, 301);
+  // Skip slash-only variants of locale roots — both forms must 200.
+  if (pathname !== '/sv/' && pathname !== '/lt/') {
+    const legacyTarget = legacyPathRedirect(pathname);
+    if (legacyTarget != null && legacyTarget !== pathname) {
+      return context.redirect(legacyTarget + context.url.search, 301);
+    }
   }
 
   // Legacy country-code prefix `/se` → language-code `/sv`.
@@ -40,6 +43,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const url = new URL(context.url);
     const rest = pathname === '/se' || pathname === '/se/' ? '/' : pathname.slice(3);
     if (rest === '/' || rest === '/startsida' || rest === '/home') {
+      // Prefer slashless; both /sv and /sv/ 200 anyway.
       url.pathname = '/sv';
     } else {
       url.pathname = `/sv${rest}`;
@@ -47,20 +51,25 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.redirect(url.pathname + url.search, 301);
   }
 
-  // Align with Wix CDN: locale roots are slashless.
-  if (pathname === '/sv/' || pathname === '/lt/') {
-    return context.redirect(pathname.slice(0, -1) + context.url.search, 301);
-  }
+  // Do NOT redirect between /sv and /sv/ (or /lt and /lt/). Serving both
+  // as 200 breaks the edge/CDN slash fight that caused an infinite loop.
 
   const urlLocale = pathname.match(/^\/(sv|lt)(?:\/|$)/)?.[1];
   if (urlLocale === 'sv' || urlLocale === 'lt') {
     const routeLocale = urlLocale === 'sv' ? 'se' : 'lt';
     const publicSlug = urlLocale === 'lt' ? lithuanianPublicPath : swedishPublicPath;
     const internalSlug = urlLocale === 'lt' ? lithuanianInternalPath : swedishInternalPath;
-    const rest = pathname.slice(3) || '/';
+    // `/sv` → rest ''; `/sv/` → rest '/'; both are homepage.
+    const restRaw = pathname.slice(3);
+    const rest = restRaw === '' || restRaw === '/' ? '/' : restRaw;
     const publicRest = publicSlug(rest);
     const isLocaleHome = publicRest === '/';
-    const publicPath = isLocaleHome ? `/${urlLocale}` : `/${urlLocale}${publicRest}`;
+    // Canonical public path keeps the request's slash form to avoid bounce.
+    const publicPath = isLocaleHome
+      ? pathname.endsWith('/')
+        ? `/${urlLocale}/`
+        : `/${urlLocale}`
+      : `/${urlLocale}${publicRest}`;
 
     if (!isLocaleHome && publicPath !== pathname) {
       return context.redirect(publicPath + context.url.search, 301);
@@ -76,7 +85,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
     const page = internal.slice(1) || 'home';
     let html = translateLocalizedHtml(await response.text(), page === 'book-a-demo' ? 'get-in-touch' : page, context.url.origin, routeLocale);
-    // Rewrite can drop Astro.response.status; restore real 404 for missing CMS pages.
     let status = response.status;
     if (
       status === 200 &&
@@ -92,8 +100,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
     headers.delete('content-length');
     headers.delete('etag');
     headers.set('content-language', urlLocale === 'sv' ? 'sv' : 'lt');
+    // Prevent sticky CDN caches of prior slash 301 experiments.
     if (isLocaleHome || status === 404) {
-      headers.set('cache-control', 'no-store');
+      headers.set('cache-control', 'private, no-store, max-age=0, must-revalidate');
+      headers.set('cdn-cache-control', 'no-store');
     }
     if (status === 404) {
       headers.set('x-robots-tag', 'noindex');
