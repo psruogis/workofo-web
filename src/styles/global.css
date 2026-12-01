@@ -7488,9 +7488,11 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   margin: 0 0 var(--space-xs);
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: var(--text-h3);
-  line-height: var(--leading-h3);
+  /* Match .contact-demo__confirm-title (Thanks… success heading) */
+  font-size: clamp(1.22rem, 1.8vw, 1.5rem);
+  line-height: 1.28;
   letter-spacing: var(--tracking);
+  text-wrap: balance;
 }
 .contact-demo__card-lede {
   margin: 0 0 var(--space-lg);
