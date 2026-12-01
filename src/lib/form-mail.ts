@@ -172,10 +172,17 @@ export async function sendFormEmail(
   const mockFlag = String(env.mock || readProcessEnv('FORM_MAIL_MOCK') || '')
     .trim()
     .toLowerCase();
+  // Only mock when explicitly requested, or during local `wix dev` (NODE_ENV=development).
+  // Wix www often has NODE_ENV unset — treat that as live and refuse fake success.
+  const nodeEnv =
+    (typeof process !== 'undefined' && process.env?.NODE_ENV) ||
+    readProcessEnv('NODE_ENV') ||
+    '';
   const allowMock =
     mockFlag === '1' ||
     mockFlag === 'true' ||
-    (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production');
+    nodeEnv === 'development' ||
+    nodeEnv === 'test';
 
   if (!apiKey) {
     if (allowMock) {
