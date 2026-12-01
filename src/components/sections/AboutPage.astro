@@ -37,15 +37,15 @@ const offices = [
     city: 'Copenhagen',
     region: 'Denmark · Headquarters',
     lines: ['Amager Strandvej 230', '2300 Copenhagen'],
-    tel: '+45 6053 8020',
-    telHref: 'tel:+4560538020',
+    tel: null as string | null,
+    telHref: null as string | null,
   },
   {
     city: 'London',
     region: 'United Kingdom',
     lines: ['52 Brook Street', 'London W1K 5DS'],
-    tel: '+44 203 764 7260',
-    telHref: 'tel:+442037647260',
+    tel: null as string | null,
+    telHref: null as string | null,
   },
   {
     city: 'Vilnius',
@@ -277,7 +277,7 @@ const storyAfterPull = [
                 {office.lines[1]}
               </p>
               <div class="about-office__contact">
-                <a href={office.telHref}>{office.tel}</a>
+                {office.tel && office.telHref && <a href={office.telHref}>{office.tel}</a>}
                 <a href="mailto:contact@workofo.com">contact@workofo.com</a>
               </div>
             </div>

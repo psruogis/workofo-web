@@ -249,14 +249,14 @@ const logosEn = JSON.stringify([
   { name: 'Senukai', image: '/clients/senukai.png?v=2' },
   { name: 'Barbora', image: '/clients/barbora.png?v=2' },
   { name: 'Tele2', image: '/clients/tele2.png?v=2' },
-  { name: 'Planas Chuliganas', image: '/clients/planas-chuliganas.png?v=2' },
+  { name: 'Decathlon', image: '/logos/decathlon-logo.png?v=1' },
 ]);
 const logosLt = JSON.stringify([
   { name: 'Telenordi', image: '/clients/telenordi.png?v=2' },
   { name: 'Senukai', image: '/clients/senukai.png?v=2' },
   { name: 'Barbora', image: '/clients/barbora.png?v=2' },
   { name: 'Tele2', image: '/clients/tele2.png?v=2' },
-  { name: 'Planas Chuliganas', image: '/clients/planas-chuliganas.png?v=2' },
+  { name: 'Decathlon', image: '/logos/decathlon-logo.png?v=1' },
 ]);
 
 const problemEn = JSON.stringify([
@@ -408,13 +408,13 @@ const casesLt = JSON.stringify([
 const jobsEn = JSON.stringify([
   {
     title: 'Lead Front end / Full stack developer',
-    body: 'Help build AI that creates smarter work schedules for retail stores, restaurants, and service teams. Our software is already used by Decathlon, Jysk, and Tele2. You’ll tackle real backend challenges with Spring and REST APIs.',
+    body: 'Help build AI that creates smarter work schedules for retail stores, restaurants, and service teams. Our software is already used by Decathlon and Tele2. You’ll tackle real backend challenges with Spring and REST APIs.',
     ctaLabel: 'Get in touch',
     ctaUrl: '/en/get-in-touch',
   },
   {
     title: 'Front end developer',
-    body: 'Build the interface that managers use to schedule thousands of employees across Europe. React/TypeScript/Next.js stack, real problems to solve, and you’ll see your work in action at companies like Decathlon and Jysk.',
+    body: 'Build the interface that managers use to schedule thousands of employees across Europe. React/TypeScript/Next.js stack, real problems to solve, and you’ll see your work in action at companies like Decathlon and Tele2.',
     ctaLabel: 'Get in touch',
     ctaUrl: '/en/get-in-touch',
   },
@@ -422,7 +422,7 @@ const jobsEn = JSON.stringify([
 const jobsLt = JSON.stringify([
   {
     title: 'Lead Front end / Full stack programuotojas',
-    body: 'Kurkime AI, kuris kuria išmanesnius grafikus mažmenai, restoranams ir paslaugoms. Mūsų programinę įrangą jau naudoja Decathlon, Jysk ir Tele2.',
+    body: 'Kurkime AI, kuris kuria išmanesnius grafikus mažmenai, restoranams ir paslaugoms. Mūsų programinę įrangą jau naudoja Decathlon ir Tele2.',
     ctaLabel: 'Susisiekti',
     ctaUrl: '/lt/get-in-touch',
   },
@@ -471,7 +471,7 @@ const sections = [
     ctaLabel: 'What our customers say',
     heading:
       'We have been using Workofo for more than two years for teams serving large customers, and for planning and managing blended traffic. Our experience is top notch. The provider is flexible, the product is reliable, easy to use, and is being regularly updated.',
-    subheading: 'Dovydas Braukyla, CEO, Planas Chuliganas, telemarketing / call center provider',
+    subheading: 'Decathlon',
   }),
   section('en', 'home', 7, 'demoForm', {
     heading: 'See how much workforce capacity you can unlock',
@@ -536,7 +536,7 @@ const sections = [
     ctaLabel: 'Ką sako klientai',
     heading:
       'Workofo naudojame daugiau nei dvejus metus komandoms, aptarnaujančioms didelius klientus, ir mišraus srauto planavimui. Patirtis puiki — lankstus partneris, patikimas ir nuolat tobulinamas produktas.',
-    subheading: 'Dovydas Braukyla, CEO — Planas Chuliganas',
+    subheading: 'Decathlon',
   }),
   section('lt', 'home', 7, 'demoForm', {
     heading: 'Sužinokite, kiek talpos galite atrakinti',
@@ -598,7 +598,7 @@ const sections = [
     ctaLabel: 'What our customers say',
     heading:
       'We have been using Workofo for more than two years for teams serving large customers, and for planning and managing blended traffic. Our experience is top notch. The provider is flexible, the product is reliable, easy to use, and is being regularly updated.',
-    subheading: 'Dovydas Braukyla, CEO, Planas Chuliganas, telemarketing / call center provider',
+    subheading: 'Decathlon',
   }),
   section('se', 'home', 7, 'demoForm', {
     heading: 'See how much workforce capacity you can unlock',

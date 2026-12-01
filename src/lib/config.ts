@@ -20,4 +20,4 @@ export const LOGIN_URL = 'https://app.workofo.com/login';
  * Hero “Watch a video” target.
  * Matches current workofo.com overview CTA until a dedicated video URL is set.
  */
-export const WATCH_VIDEO_URL = 'https://www.workofo.com/industries';
+export const WATCH_VIDEO_URL = 'https://www.workofo.com/#industries';

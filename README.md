@@ -78,13 +78,12 @@ Legacy `Pages` / `Sections` are abandoned — do not edit them for the live site
 
 | Variable | Purpose |
 |----------|---------|
-| `PUBLIC_WIX_DEMO_FORM_ID` | Wix Forms schema id for Book a Demo |
+| `FORM_RECIPIENT` | Demo/contact email recipient. Default `max@arvinge.se`. Production: `contact@workofo.com` |
+| `RESEND_API_KEY` | Resend API key for live delivery. Without it, `/api/demo-form` logs the message and returns success (mock-safe local path) |
+| `FORM_FROM_EMAIL` | Optional Resend From address (default `Workofo <onboarding@resend.dev>`) |
+| `PUBLIC_WIX_DEMO_FORM_ID` | Legacy Wix Forms id (no longer required for email) |
 
-```bash
-npx @wix/cli@latest env set --key=PUBLIC_WIX_DEMO_FORM_ID --value=<form-id>
-```
-
-Email notifications: **Wix dashboard → Automations** (not in this repo).
+See `.env.example`. Demo + contact forms POST to `/api/demo-form` and email `FORM_RECIPIENT`.
 
 ## Develop
 

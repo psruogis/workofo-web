@@ -59,7 +59,7 @@ async function main() {
   });
   const enHomeId = enPages.dataItems?.[0]?.id;
   let logos =
-    '[{"name":"Telenordi","image":"/clients/telenordi.png?v=2"},{"name":"Senukai","image":"/clients/senukai.png?v=2"},{"name":"Barbora","image":"/clients/barbora.png?v=2"},{"name":"Tele2","image":"/clients/tele2.png?v=2"},{"name":"Planas Chuliganas","image":"/clients/planas-chuliganas.png?v=2"}]';
+    '[{"name":"Telenordi","image":"/clients/telenordi.png?v=2"},{"name":"Senukai","image":"/clients/senukai.png?v=2"},{"name":"Barbora","image":"/clients/barbora.png?v=2"},{"name":"Tele2","image":"/clients/tele2.png?v=2"},{"name":"Decathlon","image":"/logos/decathlon-logo.png?v=1"}]';
   if (enHomeId) {
     const secs = await wix('POST', '/wix-data/v2/items/query', {
       dataCollectionId: 'SiteSections',
@@ -152,7 +152,7 @@ async function main() {
       ctaLabel: 'What our customers say',
       heading:
         'We have been using Workofo for more than two years for teams serving large customers, and for planning and managing blended traffic. Our experience is top notch. The provider is flexible, the product is reliable, easy to use, and is being regularly updated.',
-      subheading: 'Dovydas Braukyla, CEO, Planas Chuliganas, telemarketing / call center provider',
+      subheading: 'Decathlon',
     }),
     section('home', 7, 'demoForm', {
       heading: 'See how much workforce capacity you can unlock',

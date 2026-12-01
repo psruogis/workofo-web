@@ -68,11 +68,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return stamp(new Response('Not found', { status: 404 }));
   }
 
+  // /post/* → confirmed blog URL or /blog (never 404 or soft-home)
   const unknownPost = pathname.match(/^\/post\/([^/]+)\/?$/);
   if (unknownPost) {
-    const target = legacyPathRedirect(pathname.replace(/\/$/, '') || pathname);
-    if (target) return context.redirect(target + context.url.search, 301);
-    return new Response('Not found', { status: 404 });
+    const target = legacyPathRedirect(pathname.replace(/\/$/, '') || pathname) || '/blog';
+    return context.redirect(target + context.url.search, 301);
   }
 
   // External hits on old /se home aliases → public /sv (CDN may strip trailing slash).

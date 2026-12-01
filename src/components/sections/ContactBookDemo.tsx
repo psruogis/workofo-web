@@ -1,8 +1,8 @@
 import { withSwedish } from '../../lib/swedish/react';
-import { useMemo, useState, type FormEvent, type CSSProperties } from 'react';
-import { DEMO_FORM_ID } from '../../lib/config';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type CSSProperties } from 'react';
 import { ui, type Locale } from '../../lib/locales';
 import { localePath } from '../../lib/paths';
+import { FORM_FALLBACK_EMAIL } from '../../lib/form-mail';
 
 type FieldModel = {
   target: string;
@@ -29,7 +29,7 @@ const CLIENT_LOGOS = [
   { name: 'Senukai', image: '/clients/senukai.png?v=2' },
   { name: 'Barbora', image: '/clients/barbora.png?v=2' },
   { name: 'Tele2', image: '/clients/tele2.png?v=2' },
-  { name: 'Planas Chuliganas', image: '/clients/planas-chuliganas.png?v=2' },
+  { name: 'Decathlon', image: '/logos/decathlon-logo.png?v=1' },
 ] as const;
 
 const LOGO_RATIOS: Record<string, number> = {
@@ -37,15 +37,15 @@ const LOGO_RATIOS: Record<string, number> = {
   senukai: 2.98,
   barbora: 4.77,
   tele2: 2.65,
-  'planas chuliganas': 2.57,
+  decathlon: 6.62,
 };
 
 const DEFAULT_EMPLOYEE_CHIPS = [
   'Up to 100',
   '101–250',
-  '251–1,000',
-  '1,001–5,000',
-  '5,000+',
+  '251–1000',
+  '1001–5000',
+  'More than 5000',
 ] as const;
 
 const DEFAULT_INDUSTRY_CHIPS = [
@@ -106,13 +106,12 @@ function fieldError(field: FieldModel | undefined, raw: string, locale: Locale):
   return '';
 }
 
-/**
- * Contact / Book a demo page form. Same /api/demo-form submit as homepage DemoForm.
- * Layout follows the Book a demo HTML mock; type/buttons use Workofo tokens.
- */
 function employeeRangeLabel(chip: string, locale: string) {
+  if (locale !== 'se') return chip;
+  if (chip === 'Up to 100') return 'Upp till 100';
+  if (chip === 'More than 5000') return 'Fler än 5000';
   const range = chip.replace(/,/g, '').match(/^(\d+)\s*[-–]\s*(\d+)$/);
-  if (locale !== 'se' || !range) return chip;
+  if (!range) return chip;
   const format = new Intl.NumberFormat('sv-SE');
   return `${format.format(Number(range[1]))}–${format.format(Number(range[2]))}`;
 }
@@ -134,23 +133,26 @@ const INTRO_COPY = {
 
 export default function ContactBookDemo({
   fields = [],
-  formId,
   loadError,
   locale = 'en',
 }: Props) {
-  const resolvedFormId = formId || DEMO_FORM_ID;
   const privacyHref = localePath(locale, '/privacy');
   const intro = INTRO_COPY[locale];
+  const openedAt = useRef(Date.now());
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [privacy, setPrivacy] = useState(false);
-  const [employeeChip, setEmployeeChip] = useState('251–1,000');
+  const [employeeChip, setEmployeeChip] = useState('251–1000');
   const [industryChip, setIndustryChip] = useState('Retail');
+
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
 
   const map = useMemo(() => {
     const name =
-      matchField(fields, ['full_name', 'fullname', 'first_name', 'fullname']) ||
+      matchField(fields, ['full_name', 'fullname', 'first_name', 'name']) ||
       ({ target: 'first_name', label: 'Full name', required: true, placeholder: 'Anna Svensson' } as FieldModel);
     const email =
       matchField(fields, ['email', 'work email']) ||
@@ -175,14 +177,14 @@ export default function ContactBookDemo({
       } as FieldModel);
     const employees =
       matchField(fields, ['team_size', 'employees', 'employee', 'headcount', 'company_size']) ||
-      ({ target: 'team_size', label: 'Employees working shifts', required: true } as FieldModel);
+      ({ target: 'employees', label: 'Employees working shifts', required: true } as FieldModel);
     const industry =
       matchField(fields, ['industry', 'sector']) ||
       ({ target: 'industry', label: 'Industry', required: false } as FieldModel);
     const challenges =
       matchField(fields, ['challenge', 'message', 'hoping', 'solve']) ||
       ({
-        target: 'message',
+        target: 'challenges',
         label: 'What would you like to improve about employee scheduling?',
         viewFieldType: 'TEXT_AREA',
         placeholder: 'e.g. last-minute changes, overtime, labour rules, forecasting demand…',
@@ -200,7 +202,6 @@ export default function ContactBookDemo({
       employees.options && employees.options.length > 0
         ? employees.options.map((o) => o.label || o.value)
         : [...DEFAULT_EMPLOYEE_CHIPS];
-    /* Live industries only: Retail, Contact Centre, Aviation, Logistics, Restaurants */
     const industryChips = [...DEFAULT_INDUSTRY_CHIPS];
 
     return {
@@ -222,27 +223,57 @@ export default function ContactBookDemo({
     setFormError('');
     const form = e.currentTarget;
     const fd = new FormData(form);
-    const data: Record<string, string> = {};
-    for (const [k, v] of fd.entries()) {
-      if (typeof v === 'string') data[k] = v;
-    }
-    data[map.employees.target] = employeeChip;
-    if (map.industry.target) data[map.industry.target] = industryChip;
+    const honeypot = String(fd.get('website') ?? '');
+    const data = {
+      kind: 'demo' as const,
+      first_name: String(fd.get('first_name') ?? '').trim(),
+      email: String(fd.get('email') ?? '').trim(),
+      company: String(fd.get('company') ?? '').trim(),
+      phone: String(fd.get('phone') ?? '').trim(),
+      challenges: String(fd.get('challenges') ?? '').trim(),
+      systems: String(fd.get('systems') ?? '').trim(),
+      employees: employeeChip,
+      industry: industryChip,
+      locale,
+      pageUrl: typeof window !== 'undefined' ? window.location.href : '',
+      website: honeypot,
+      formOpenedAt: openedAt.current,
+    };
 
     const nextErrors: Record<string, string> = {};
     for (const key of ['name', 'email', 'company', 'phone', 'challenges', 'tools'] as const) {
       const field = map[key];
-      const msg = fieldError(field, data[field.target] ?? '', locale);
+      const value =
+        key === 'name'
+          ? data.first_name
+          : key === 'email'
+            ? data.email
+            : key === 'company'
+              ? data.company
+              : key === 'phone'
+                ? data.phone
+                : key === 'challenges'
+                  ? data.challenges
+                  : data.systems;
+      const msg = fieldError(
+        key === 'name' || key === 'email' || key === 'company'
+          ? { ...field, required: true }
+          : field,
+        value,
+        locale,
+      );
       if (msg) nextErrors[field.target] = msg;
     }
     if (map.employees.required && !employeeChip) {
-      nextErrors[map.employees.target] = `${map.employees.label} is required.`;
+      nextErrors.employees = `${map.employees.label} is required.`;
     }
     if (!privacy) {
       nextErrors.privacy =
         locale === 'se'
           ? 'Godkänn integritetspolicyn för att fortsätta.'
-          : 'Please agree so we can contact you about a demo.';
+          : locale === 'lt'
+            ? 'Sutikite su privatumo politika, kad galėtume susisiekti.'
+            : 'Please agree so we can contact you about a demo.';
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -252,18 +283,22 @@ export default function ContactBookDemo({
       const res = await fetch('/api/demo-form', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ formId: resolvedFormId, submissions: data }),
+        body: JSON.stringify(data),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.fieldErrors) setErrors(json.fieldErrors);
-        setFormError(json.error || ui('formFail', locale));
+        const fallback = json.fallback || FORM_FALLBACK_EMAIL;
+        setFormError(
+          `${json.error || ui('formFail', locale)} (${fallback})`.replace(
+            ` (${fallback}) (${fallback})`,
+            ` (${fallback})`,
+          ),
+        );
         setStatus('error');
         return;
       }
       setStatus('success');
-      form.reset();
-      setPrivacy(false);
     } catch {
       setFormError(ui('formNetwork', locale));
       setStatus('error');
@@ -348,64 +383,68 @@ export default function ContactBookDemo({
             </p>
 
             <form className="contact-demo__form" onSubmit={onSubmit} noValidate>
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="contact-demo__hp"
+                style={{ position: 'absolute', left: '-9999px', height: 0, width: 0, opacity: 0 }}
+              />
+              <input type="hidden" name="employees" value={employeeChip} />
+              <input type="hidden" name="industry" value={industryChip} />
+
               <fieldset className="contact-demo__group">
                 <legend className="contact-demo__group-label">About you</legend>
                 <div className="contact-demo__row">
                   <label className="contact-demo__field">
-                    <span>Full name{map.name.required ? ' *' : ''}</span>
+                    <span>Full name *</span>
                     <input
-                      name={map.name.target}
+                      name="first_name"
                       type="text"
-                      required={map.name.required}
+                      required
                       placeholder={map.name.placeholder || 'Anna Svensson'}
                       autoComplete="name"
                     />
-                    {errors[map.name.target] && (
-                      <em className="field-error">{errors[map.name.target]}</em>
-                    )}
+                    {errors.first_name && <em className="field-error">{errors.first_name}</em>}
                   </label>
                   <label className="contact-demo__field">
-                    <span>Work email{map.email.required ? ' *' : ''}</span>
+                    <span>Work email *</span>
                     <input
-                      name={map.email.target}
+                      name="email"
                       type="email"
-                      required={map.email.required}
+                      required
                       placeholder={map.email.placeholder || 'anna@company.com'}
                       autoComplete="email"
                     />
-                    {errors[map.email.target] && (
-                      <em className="field-error">{errors[map.email.target]}</em>
-                    )}
+                    {errors.email && <em className="field-error">{errors.email}</em>}
                   </label>
                 </div>
 
                 <div className="contact-demo__row">
                   <label className="contact-demo__field">
-                    <span>Company{map.company.required ? ' *' : ''}</span>
+                    <span>Company *</span>
                     <input
-                      name={map.company.target}
+                      name="company"
                       type="text"
-                      required={map.company.required}
+                      required
                       placeholder={map.company.placeholder || 'Company name'}
                       autoComplete="organization"
                     />
-                    {errors[map.company.target] && (
-                      <em className="field-error">{errors[map.company.target]}</em>
-                    )}
+                    {errors.company && <em className="field-error">{errors.company}</em>}
                   </label>
                   <label className="contact-demo__field">
                     <span>
                       Phone <i>(optional)</i>
                     </span>
                     <input
-                      name={map.phone.target}
+                      name="phone"
                       type="tel"
                       placeholder={map.phone.placeholder || '+46 70 000 00 00'}
                       autoComplete="tel"
                     />
-                    {errors[map.phone.target] && (
-                      <em className="field-error">{errors[map.phone.target]}</em>
-                    )}
+                    {errors.phone && <em className="field-error">{errors.phone}</em>}
                   </label>
                 </div>
               </fieldset>
@@ -423,7 +462,7 @@ export default function ContactBookDemo({
                   >
                     {map.employeeChips.map((chip) => (
                       <button
-                        key={employeeRangeLabel(chip, locale)}
+                        key={chip}
                         type="button"
                         className={`contact-demo__chip${employeeChip === chip ? ' is-on' : ''}`}
                         aria-pressed={employeeChip === chip}
@@ -433,9 +472,7 @@ export default function ContactBookDemo({
                       </button>
                     ))}
                   </div>
-                  {errors[map.employees.target] && (
-                    <em className="field-error">{errors[map.employees.target]}</em>
-                  )}
+                  {errors.employees && <em className="field-error">{errors.employees}</em>}
                 </div>
 
                 <div className="contact-demo__fieldset">
@@ -449,13 +486,13 @@ export default function ContactBookDemo({
                   >
                     {map.industryChips.map((chip) => (
                       <button
-                        key={employeeRangeLabel(chip, locale)}
+                        key={chip}
                         type="button"
                         className={`contact-demo__chip${industryChip === chip ? ' is-on' : ''}`}
                         aria-pressed={industryChip === chip}
                         onClick={() => setIndustryChip(chip)}
                       >
-                        {employeeRangeLabel(chip, locale)}
+                        {chip}
                       </button>
                     ))}
                   </div>
@@ -464,16 +501,14 @@ export default function ContactBookDemo({
                 <label className="contact-demo__field contact-demo__field--full">
                   <span>What would you like to improve about employee scheduling?</span>
                   <textarea
-                    name={map.challenges.target}
+                    name="challenges"
                     rows={3}
                     placeholder={
                       map.challenges.placeholder ||
                       'e.g. last-minute changes, overtime, labour rules, forecasting demand…'
                     }
                   />
-                  {errors[map.challenges.target] && (
-                    <em className="field-error">{errors[map.challenges.target]}</em>
-                  )}
+                  {errors.challenges && <em className="field-error">{errors.challenges}</em>}
                 </label>
 
                 <label className="contact-demo__field contact-demo__field--full">
@@ -481,7 +516,7 @@ export default function ContactBookDemo({
                     Which tools do you use today? <i>(optional)</i>
                   </span>
                   <input
-                    name={map.tools.target}
+                    name="systems"
                     type="text"
                     placeholder={
                       map.tools.placeholder ||

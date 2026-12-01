@@ -584,7 +584,7 @@ main.shell {
 .home-faq,
 .home-stats,
 .how-it-works,
-.arlanda-case,
+.airport-case,
 .integrations-hub,
 .retail-page,
 .contact-demo,
@@ -2726,9 +2726,9 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   }
 }
 
-/* Arlanda video case — contained card → full-bleed expand on scroll.
+/* Airport video case — contained card → full-bleed expand on scroll.
    Dark shell (testimonial family). Neutral player chrome — no accent orange. */
-.arlanda-case {
+.airport-case {
   --expand: 0;
   /* Align collapsed card with the shared --max column (not a custom inset). */
   --arlanda-inset: max(0px, calc((100vw - var(--max)) / 2));
@@ -2739,7 +2739,7 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   padding-inline: calc(var(--arlanda-inset) * (1 - var(--expand)));
   transition: none;
 }
-.arlanda-case__shell {
+.airport-case__shell {
   width: 100%;
   background:
     radial-gradient(ellipse at 50% 130%, #8a2d14 0%, #2a0e06 35%, #0a0a0a 70%);
@@ -2754,12 +2754,12 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   will-change: border-radius;
   box-shadow: 0 30px 60px -20px rgba(0, 0, 0, calc(0.45 * (1 - var(--expand))));
 }
-.arlanda-case.is-expanded .arlanda-case__shell {
+.airport-case.is-expanded .airport-case__shell {
   border-left: none;
   border-right: none;
   box-shadow: none;
 }
-.arlanda-case__inner {
+.airport-case__inner {
   width: min(100%, var(--max));
   max-width: var(--max);
   margin-inline: auto;
@@ -2771,29 +2771,44 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   align-items: stretch;
 }
 @media (prefers-reduced-motion: reduce) {
-  .arlanda-case {
+  .airport-case {
     padding-inline: 0;
   }
-  .arlanda-case__shell {
+  .airport-case__shell {
     border-radius: 0;
     border-left: none;
     border-right: none;
     box-shadow: none;
   }
 }
-.arlanda-case__media {
+.airport-case__media {
   min-width: 0;
   min-height: 0;
   display: flex;
   align-items: stretch;
 }
-.arlanda-case__still {
+.airport-case__still {
   position: relative;
   width: 100%;
   min-width: 0;
   align-self: start;
 }
-.arlanda-case__brand {
+.airport-case__still--blank {
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-lg);
+  background: #121212;
+  color: rgba(244, 244, 244, 0.72);
+}
+.airport-case__soon {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.airport-case__brand {
   position: absolute;
   inset-inline-end: clamp(10px, 2.5%, 18px);
   inset-block-end: clamp(10px, 4%, 18px);
@@ -2805,13 +2820,13 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   box-shadow: 0 2px 10px rgb(0 0 0 / 14%);
   pointer-events: none;
 }
-.arlanda-case__brand img {
+.airport-case__brand img {
   display: block;
   width: clamp(60px, 7vw, 88px);
   height: auto;
 }
-.arlanda-case__photo,
-.arlanda-case__video {
+.airport-case__photo,
+.airport-case__video {
   position: relative;
   display: block;
   width: 100%;
@@ -2829,15 +2844,15 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   cursor: default;
   transition: border-color 200ms var(--ease);
 }
-.arlanda-case__photo {
+.airport-case__photo {
   aspect-ratio: auto;
   object-fit: contain;
 }
-.arlanda-case__video {
+.airport-case__video {
   background: var(--surface);
   object-fit: cover;
 }
-.arlanda-case__copy {
+.airport-case__copy {
   min-width: 0;
   height: 100%;
   display: flex;
@@ -2845,10 +2860,10 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   justify-content: center;
   padding: clamp(8px, 1.5vw, 20px) 0;
 }
-.arlanda-case__eyebrow {
+.airport-case__eyebrow {
   margin: 0 0 14px;
 }
-.arlanda-case__copy h2 {
+.airport-case__copy h2 {
   margin: 0 0 14px;
   max-width: 14em;
   font-size: clamp(2rem, 3.2vw, 2.7rem);
@@ -2856,16 +2871,16 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   letter-spacing: -0.03em;
   color: #f4f4f4;
 }
-.arlanda-case__lede {
+.airport-case__lede {
   margin: 0 0 22px;
   color: color-mix(in srgb, #fff 68%, transparent);
 }
-.arlanda-case__quote {
+.airport-case__quote {
   margin: 0 0 24px;
   padding: 0 0 0 18px;
   border-left: 1px solid rgba(255, 255, 255, 0.28);
 }
-.arlanda-case__quote p {
+.airport-case__quote p {
   margin: 0;
   text-wrap: balance;
   font-family: var(--font-display);
@@ -2875,7 +2890,7 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   letter-spacing: -0.015em;
   color: color-mix(in srgb, #fff 88%, transparent);
 }
-.arlanda-case__results {
+.airport-case__results {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
@@ -2883,41 +2898,41 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   padding: 0;
   list-style: none;
 }
-.arlanda-case__results li {
+.airport-case__results li {
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
-.arlanda-case__results strong {
+.airport-case__results strong {
   font-family: var(--font-display);
   font-size: 1.3rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: #fff;
 }
-.arlanda-case__results span {
+.airport-case__results span {
   font-size: 0.82rem;
   line-height: 1.4;
   color: color-mix(in srgb, #fff 55%, transparent);
 }
 
 @media (max-width: 960px) {
-  .arlanda-case {
+  .airport-case {
     --arlanda-inset: 0px;
     padding-block: clamp(36px, 6vw, 64px);
   }
-  .arlanda-case__inner {
+  .airport-case__inner {
     grid-template-columns: 1fr;
     padding: clamp(36px, 6vw, 56px) var(--gutter);
   }
-  .arlanda-case__video {
+  .airport-case__video {
     aspect-ratio: 4 / 3;
     height: auto;
     align-self: stretch;
   }
-  .arlanda-case__copy {
+  .airport-case__copy {
     padding: 0;
     height: auto;
   }
@@ -2937,7 +2952,7 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   letter-spacing: 0.13em;
   color: var(--accent);
 }
-.arlanda-case__eyebrow {
+.airport-case__eyebrow {
   font-size: 0.8125rem; /* 13px */
   font-weight: 600;
   letter-spacing: 0.13em;
@@ -3466,7 +3481,7 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   }
 }
 @media (max-width: 640px) {
-  .arlanda-case__results {
+  .airport-case__results {
     grid-template-columns: 1fr;
   }
 }

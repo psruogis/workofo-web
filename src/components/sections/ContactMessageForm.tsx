@@ -1,8 +1,8 @@
 import { withSwedish } from '../../lib/swedish/react';
-import { useState, type FormEvent } from 'react';
-import { DEMO_FORM_ID } from '../../lib/config';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ui, type Locale } from '../../lib/locales';
 import { localePath } from '../../lib/paths';
+import { FORM_FALLBACK_EMAIL } from '../../lib/form-mail';
 
 const TOPICS = [
   'General question',
@@ -19,21 +19,23 @@ type Props = {
 };
 
 /**
- * Contact page message form — posts to /api/demo-form.
- * Maps name/email/company; topic + message go into the challenges/message field.
+ * Contact page message form — posts to /api/demo-form (email).
  */
 export default function ContactMessageForm({
   locale = 'en',
-  formId,
   demoHref,
 }: Props) {
-  const resolvedFormId = formId || DEMO_FORM_ID;
   const privacyHref = localePath(locale, '/privacy');
+  const openedAt = useRef(Date.now());
   const [topic, setTopic] = useState<(typeof TOPICS)[number]>('General question');
   const [privacy, setPrivacy] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
+
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,7 +45,9 @@ export default function ContactMessageForm({
     const name = String(fd.get('first_name') ?? '').trim();
     const email = String(fd.get('email') ?? '').trim();
     const company = String(fd.get('company') ?? '').trim();
+    const phone = String(fd.get('phone') ?? '').trim();
     const message = String(fd.get('message') ?? '').trim();
+    const website = String(fd.get('website') ?? '');
 
     const nextErrors: Record<string, string> = {};
     if (!name) nextErrors.first_name = 'Full name is required.';
@@ -59,37 +63,34 @@ export default function ContactMessageForm({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
 
-    if (!resolvedFormId) {
-      setFormError('Message form is not configured yet. Email us at contact@workofo.com.');
-      setStatus('error');
-      return;
-    }
-
-    const submissions: Record<string, string> = {
-      first_name: name,
-      email,
-      company,
-      message: `Topic: ${topic}\n\n${message}`,
-    };
-
     setStatus('loading');
     try {
       const res = await fetch('/api/demo-form', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ formId: resolvedFormId, submissions }),
+        body: JSON.stringify({
+          kind: 'contact',
+          first_name: name,
+          email,
+          company,
+          phone,
+          challenges: message,
+          topic,
+          locale,
+          pageUrl: typeof window !== 'undefined' ? window.location.href : '',
+          website,
+          formOpenedAt: openedAt.current,
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.fieldErrors) setErrors(json.fieldErrors);
-        setFormError(json.error || ui('formFail', locale));
+        const fallback = json.fallback || FORM_FALLBACK_EMAIL;
+        setFormError(`${json.error || ui('formFail', locale)} (${fallback})`);
         setStatus('error');
         return;
       }
       setStatus('success');
-      form.reset();
-      setPrivacy(false);
-      setTopic('General question');
     } catch {
       setFormError(ui('formNetwork', locale));
       setStatus('error');
@@ -107,6 +108,15 @@ export default function ContactMessageForm({
 
   return (
     <form className="contact-page__form" onSubmit={onSubmit} noValidate>
+      <input
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        style={{ position: 'absolute', left: '-9999px', height: 0, width: 0, opacity: 0 }}
+      />
+
       <div className="contact-page__field">
         <span className="contact-page__label">What is it about?</span>
         <div className="contact-demo__chips" role="group" aria-label="Topic">
@@ -149,17 +159,25 @@ export default function ContactMessageForm({
         </label>
       </div>
 
-      <label className="contact-page__field">
-        <span className="contact-page__label">
-          {locale === 'se' ? 'Företag' : 'Company'} <i>(optional)</i>
-        </span>
-        <input
-          name="company"
-          type="text"
-          placeholder="Company name"
-          autoComplete="organization"
-        />
-      </label>
+      <div className="contact-page__form-row">
+        <label className="contact-page__field">
+          <span className="contact-page__label">
+            {locale === 'se' ? 'Företag' : 'Company'} <i>(optional)</i>
+          </span>
+          <input
+            name="company"
+            type="text"
+            placeholder="Company name"
+            autoComplete="organization"
+          />
+        </label>
+        <label className="contact-page__field">
+          <span className="contact-page__label">
+            Phone <i>(optional)</i>
+          </span>
+          <input name="phone" type="tel" placeholder="+46 70 000 00 00" autoComplete="tel" />
+        </label>
+      </div>
 
       <label className="contact-page__field">
         <span className="contact-page__label">Message</span>

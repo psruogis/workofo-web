@@ -20,7 +20,7 @@ const CLIENT_LOGOS = [
   { name: 'Senukai', image: '/clients/senukai.png?v=2' },
   { name: 'Barbora', image: '/clients/barbora.png?v=2' },
   { name: 'Tele2', image: '/clients/tele2.png?v=2' },
-  { name: 'Planas Chuliganas', image: '/clients/planas-chuliganas.png?v=2' },
+  { name: 'Decathlon', image: '/logos/decathlon-logo.png?v=1' },
 ];
 
 /** Modern homepage hero — EN SEO copy used as placeholder for SE until rewritten. */
@@ -160,7 +160,7 @@ const LOGO_RATIOS: Record<string, number> = {
   senukai: 2.98,
   barbora: 4.77,
   tele2: 2.65,
-  'planas chuliganas': 2.57,
+  decathlon: 6.62,
 };
 
 function logoWidth(name?: string): number | undefined {

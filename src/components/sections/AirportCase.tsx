@@ -2,12 +2,13 @@ import { withSwedish } from '../../lib/swedish/react';
 import { useEffect, useRef } from 'react';
 
 /**
- * Arlanda case with a still image until VIDEO_SRC is set.
+ * Anonymized airport ground-handling case.
  * Contained card that expands to full-bleed on scroll (Zendesk-style).
+ * No identifiable customer imagery until approved.
  */
 const VIDEO_SRC: string | null = null;
 
-export default function ArlandaCase() {
+export default function AirportCase() {
   const rootRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -21,14 +22,12 @@ export default function ArlandaCase() {
       ticking = false;
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight || 1;
-      // Desktop: hold the contained card longer before full-bleed. Mobile keeps the original window.
       const desktop = window.matchMedia('(min-width: 961px)').matches;
 
       let progress: number;
       if (reduce) {
         progress = rect.top < vh * (desktop ? 0.42 : 0.55) ? 1 : 0;
       } else {
-        // 0 while below fold; reaches 1 as the section settles near the top third
         const start = vh * (desktop ? 0.58 : 0.82);
         const end = vh * (desktop ? 0.16 : 0.28);
         progress = (start - rect.top) / (start - end);
@@ -57,44 +56,44 @@ export default function ArlandaCase() {
   return (
     <section
       ref={rootRef}
-      id="arlanda-case"
-      className="arlanda-case"
-      aria-labelledby="arlanda-case-heading"
+      id="airport-case"
+      className="airport-case"
+      aria-labelledby="airport-case-heading"
       style={{ ['--expand' as string]: '0' }}
     >
-      <div className="arlanda-case__shell">
-        <div className="arlanda-case__inner">
-          <div className="arlanda-case__media" data-reveal>
+      <div className="airport-case__shell">
+        <div className="airport-case__inner">
+          <div className="airport-case__media" data-reveal>
             {VIDEO_SRC ? (
-              <video className="arlanda-case__video" controls playsInline preload="metadata">
+              <video className="airport-case__video" controls playsInline preload="metadata">
                 <source src={VIDEO_SRC} type="video/mp4" />
               </video>
             ) : (
-              <div className="arlanda-case__still">
-                <img className="arlanda-case__photo" src="/aviator-arlanda-norwegian.jpg" alt="" width="1531" height="1027" loading="lazy" decoding="async" />
-                <span className="arlanda-case__brand" aria-hidden="true">
+              <div className="airport-case__still airport-case__still--blank">
+                <span className="airport-case__brand" aria-hidden="true">
                   <img src="/workofo-logo.png?v=5" alt="" width="168" height="25" decoding="async" />
                 </span>
+                <p className="airport-case__soon">Case film coming soon</p>
               </div>
             )}
           </div>
 
-          <div className="arlanda-case__copy" data-reveal>
-            <p className="t-overline arlanda-case__eyebrow">Case study</p>
-            <h2 id="arlanda-case-heading" data-split>
-              Aviator at Arlanda Airport
+          <div className="airport-case__copy" data-reveal>
+            <p className="t-overline airport-case__eyebrow">Case study</p>
+            <h2 id="airport-case-heading" data-split>
+              A ground handling company at a Nordic airport
             </h2>
-            <p className="lede arlanda-case__lede">
-              Sweden’s biggest airport. Staffing matched to passenger demand across terminals.
+            <p className="lede airport-case__lede">
+              Staffing matched to passenger demand across terminals.
             </p>
 
-            <blockquote className="arlanda-case__quote">
+            <blockquote className="airport-case__quote">
               <p>
                 “We plan shifts to the terminal’s actual traffic, not last week’s template.”
               </p>
             </blockquote>
 
-            <ul className="arlanda-case__results">
+            <ul className="airport-case__results">
               <li>
                 <strong>~12%</strong>
                 <span>effective capacity</span>
@@ -115,4 +114,4 @@ export default function ArlandaCase() {
   );
 }
 
-export const SwedishArlandaCase = withSwedish(ArlandaCase, 'home');
+export const SwedishAirportCase = withSwedish(AirportCase, 'home');

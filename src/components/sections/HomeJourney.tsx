@@ -240,26 +240,27 @@ export function HomeProof() {
         <div className="home-proof__grid" data-reveal>
           <figure className="home-proof__quote">
             <span className="home-proof__years">
-              <strong>2+ years</strong> in production
+              <strong>Retail</strong> scheduling
             </span>
             <blockquote>
               <p>
-                “Our experience is top notch. The provider is flexible, the product is reliable, easy to use, and is
-                being regularly updated.”
+                “We plan sales in our own tool and Workofo takes our planning inputs and turns them into schedules that
+                follow our working time rules and the team's preferences. So our managers spend far less time on
+                planning, and staff hours go where they are needed most.”
               </p>
             </blockquote>
             <figcaption>
               <img
-                src="/clients/planas-chuliganas.png?v=2"
-                alt="Planas Chuliganas"
+                src="/logos/decathlon-logo.png?v=1"
+                alt="Decathlon"
                 width={120}
                 height={40}
                 loading="lazy"
                 decoding="async"
               />
               <span>
-                <strong>Dovydas Braukyla</strong>
-                <span>CEO, Planas Chuliganas · Contact center</span>
+                <strong>Decathlon</strong>
+                <span>Retail</span>
               </span>
             </figcaption>
           </figure>

@@ -73,8 +73,12 @@ const dayHighlights = [
     </section>
     <section class="product-trust" aria-label="Trusted by teams across Europe">
       <div class="product-wrap"><p>Trusted by teams across Europe</p><ul>{[
-        ['Telenordi', 'telenordi.png'], ['Senukai', 'senukai.png'], ['Barbora', 'barbora.png'], ['Tele2', 'tele2.png'], ['Planas Chuliganas', 'planas-chuliganas.png'],
-      ].map(([name, image]) => <li><img src={`/clients/${image}?v=2`} alt={name} loading="lazy" /></li>)}</ul></div>
+        ['Telenordi', '/clients/telenordi.png?v=2'],
+        ['Senukai', '/clients/senukai.png?v=2'],
+        ['Barbora', '/clients/barbora.png?v=2'],
+        ['Tele2', '/clients/tele2.png?v=2'],
+        ['Decathlon', '/logos/decathlon-logo.png?v=1'],
+      ].map(([name, src]) => <li><img src={src} alt={name} loading="lazy" /></li>)}</ul></div>
     </section>
   </div>
 

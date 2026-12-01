@@ -12,7 +12,7 @@ type Props = {
 
 const { locale } = Astro.props as Props;
 const demoHref = localePath(locale, '/get-in-touch');
-const arlandaHref = `${localePath(locale, '/')}#arlanda-case`.replace('/#', '#');
+const airportHref = `${localePath(locale, '/')}#airport-case`.replace('/#', '#');
 
 /** Same assets and greyscale sizing as homepage LogoStrip. */
 const CLIENT_LOGOS = [
@@ -20,7 +20,7 @@ const CLIENT_LOGOS = [
   { name: 'Senukai', image: '/clients/senukai.png?v=2' },
   { name: 'Barbora', image: '/clients/barbora.png?v=2' },
   { name: 'Tele2', image: '/clients/tele2.png?v=2' },
-  { name: 'Planas Chuliganas', image: '/clients/planas-chuliganas.png?v=2' },
+  { name: 'Decathlon', image: '/logos/decathlon-logo.png?v=1' },
 ] as const;
 
 const LOGO_RATIOS: Record<string, number> = {
@@ -28,7 +28,7 @@ const LOGO_RATIOS: Record<string, number> = {
   senukai: 2.98,
   barbora: 4.77,
   tele2: 2.65,
-  'planas chuliganas': 2.57,
+  decathlon: 6.62,
 };
 
 function logoWidth(name: string): number | undefined {
@@ -58,11 +58,11 @@ const stories = [
     role: 'Sales Channels Operations Manager, Tele2',
   },
   {
-    tag: 'Contact centres',
+    tag: 'Retail',
     quote:
-      'Our experience is top-notch. The provider is flexible, the product is reliable, easy to use, and is being regularly updated.',
-    name: 'Dovydas Braukyla',
-    role: 'CEO, Planas Chuliganas',
+      'We plan sales in our own tool and Workofo takes our planning inputs and turns them into schedules that follow our working time rules and the team\'s preferences. So our managers spend far less time on planning, and staff hours go where they are needed most.',
+    name: 'Decathlon',
+    role: 'Retail',
   },
 ] as const;
 
@@ -99,17 +99,17 @@ const featuredStats = [
               <span class="customers-tag customers-tag--ink">Aviation</span>
             </div>
             <h2 data-split id="customers-featured-heading" class="customers-h2 customers-h2--light customers-h2--featured">
-              Arlanda Airport
+              A ground handling company at a Nordic airport
             </h2>
             <p class="customers-lead customers-lead--muted">
-              Sweden's biggest airport. Staffing matched to passenger demand across terminals.
+              Staffing matched to passenger demand across terminals.
             </p>
           </div>
           <blockquote class="customers-featured__quote">
             “We plan shifts to the terminal's actual traffic, not last week's template.”
           </blockquote>
           <div>
-            <a class="btn btn--primary btn--cta" href={arlandaHref}>Read the case</a>
+            <a class="btn btn--primary btn--cta" href={airportHref}>Read the case</a>
           </div>
         </div>
         <div class="customers-featured__stats" aria-label="Featured case results">

@@ -51,16 +51,16 @@ const offices = [
     city: 'Copenhagen',
     region: 'Denmark · Headquarters',
     lines: ['Amager Strandvej 230', '2300 Copenhagen'],
-    tel: '+45 6053 8020',
-    telHref: 'tel:+4560538020',
+    tel: null as string | null,
+    telHref: null as string | null,
     maps: 'https://www.google.com/maps/search/?api=1&query=Amager+Strandvej+230+2300+Copenhagen',
   },
   {
     city: 'London',
     region: 'United Kingdom',
     lines: ['52 Brook Street', 'London W1K 5DS'],
-    tel: '+44 203 764 7260',
-    telHref: 'tel:+442037647260',
+    tel: null as string | null,
+    telHref: null as string | null,
     maps: 'https://www.google.com/maps/search/?api=1&query=52+Brook+Street+London+W1K+5DS',
   },
   {
@@ -151,7 +151,7 @@ const offices = [
             </div>
             <div>
               <dt>Phone</dt>
-              <dd><a href="tel:+4560538020">+45 6053 8020</a></dd>
+              <dd><a href="tel:+37061800057">+370 618 000 57</a></dd>
             </div>
             <div>
               <dt>LinkedIn</dt>
@@ -201,7 +201,7 @@ const offices = [
                 </svg>
               </a>
               <div class="about-office__contact">
-                <a href={office.telHref}>{office.tel}</a>
+                {office.tel && office.telHref && <a href={office.telHref}>{office.tel}</a>}
                 <a href="mailto:contact@workofo.com">contact@workofo.com</a>
               </div>
             </div>

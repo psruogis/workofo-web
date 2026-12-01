@@ -149,20 +149,21 @@ const footerStart = sortFooterLinks([
 const footerLegal = sortFooterLinks([
   { label: 'Privacy policy', href: privacyHref },
   { label: 'Cookie policy', href: cookieHref },
+  // Terms + AI transparency: only after /content/*.md exists (Max). Do not add placeholder links.
 ]);
 
 const footerOffices = [
   {
     title: 'Copenhagen office',
     address: 'Amager Strandvej 230, 2300 Copenhagen, Denmark.',
-    tel: '+45 6053 8020',
-    telHref: 'tel:+4560538020',
+    tel: null as string | null,
+    telHref: null as string | null,
   },
   {
     title: 'London office',
     address: '52 Brook Street, London W1K 5DS, United Kingdom.',
-    tel: '+44 203 764 7260',
-    telHref: 'tel:+442037647260',
+    tel: null as string | null,
+    telHref: null as string | null,
   },
   {
     title: 'Vilnius office',
@@ -544,9 +545,11 @@ function alternateHref(targetLocale: Locale): string {
               <div class="site-footer__office">
                 <h2 class="site-footer__office-title">{office.title}</h2>
                 <p class="site-footer__office-line">{office.address}</p>
-                <p class="site-footer__office-line">
-                  t: <a href={office.telHref}>{office.tel}</a>
-                </p>
+                {office.tel && office.telHref && (
+                  <p class="site-footer__office-line">
+                    t: <a href={office.telHref}>{office.tel}</a>
+                  </p>
+                )}
                 <p class="site-footer__office-line">
                   e: <a href="mailto:contact@workofo.com">contact@workofo.com</a>
                 </p>

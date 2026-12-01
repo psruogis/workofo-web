@@ -123,14 +123,14 @@ export const UI = {
     se: 'Tack. Vi har mottagit din förfrågan och återkommer snart.',
   },
   formFail: {
-    lt: 'Nepavyko išsiųsti. Bandykite dar kartą.',
-    en: 'Submission failed. Please try again.',
-    se: 'Det gick inte att skicka. Försök igen.',
+    lt: 'Nepavyko išsiųsti. Bandykite dar kartą arba rašykite contact@workofo.com.',
+    en: 'Submission failed. Please try again or email contact@workofo.com.',
+    se: 'Det gick inte att skicka. Försök igen eller mejla contact@workofo.com.',
   },
   formNetwork: {
-    lt: 'Tinklo klaida. Bandykite dar kartą.',
-    en: 'Network error. Please try again.',
-    se: 'Nätverksfel. Försök igen.',
+    lt: 'Tinklo klaida. Bandykite dar kartą arba rašykite contact@workofo.com.',
+    en: 'Network error. Please try again or email contact@workofo.com.',
+    se: 'Nätverksfel. Försök igen eller mejla contact@workofo.com.',
   },
   formLegal: {
     lt: 'Pateikdamas užklausą patvirtinu, kad Workofo Europe ApS, 42015784, Amager Strandvej 230, 2300 Copenhagen, tvarkys mano duomenis komunikacijai. Duomenys saugomi 6 mėn. nuo pateikimo.',

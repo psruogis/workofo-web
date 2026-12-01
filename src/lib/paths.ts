@@ -49,7 +49,7 @@ export function industryPath(locale: Locale, slug: IndustrySlug): string {
   return localePath(locale, `/industries/${slug}`);
 }
 
-/** Confirmed legacy /post/ → /blog/ mappings (content-verified). */
+/** Confirmed legacy /post/ → /blog/ mappings (content-verified + Max 2026-12-01). */
 export const CONFIRMED_POST_REDIRECTS: Record<string, string> = {
   'how-workforce-management-solutions-can-reduce-costs':
     '/blog/how-workforce-management-solutions-can-reduce-costs',
@@ -57,11 +57,16 @@ export const CONFIRMED_POST_REDIRECTS: Record<string, string> = {
     '/blog/summer-vacation-challenges-to-workforce-management-be-prepared',
   '10-best-workforce-optimization-software-for-your-business':
     '/blog/10-best-workforce-optimization-software-for-your-business',
-  // Short legacy slugs → current long blog URLs (Max OK 2026-11-30).
   'workforce-optimization-software':
     '/blog/10-best-workforce-optimization-software-for-your-business',
   'contact-center-workforce-management':
     '/blog/contact-center-workforce-management-made-easy-tips-and-tricks',
+  'workforce-management-industry-trends-and-the-path-to-automated-planning-solutions':
+    '/blog/workforce-management-industry-trends-and-the-path-to-automated-planning-solutions',
+  '7-best-ways-to-improve-your-workforce-management':
+    '/blog/7-best-ways-to-improve-your-workforce-management',
+  'ai-and-machine-learning-in-retail-staffing':
+    '/blog/technology-in-retail-how-ai-and-machine-learning-revolutionize-staffing',
 };
 
 /**
@@ -70,6 +75,21 @@ export const CONFIRMED_POST_REDIRECTS: Record<string, string> = {
  */
 export function legacyPathRedirect(pathname: string): string | null {
   const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+
+  // Max 2026-12-01 service / demo aliases
+  if (path === '/service-page/demo-version') return '/get-in-touch';
+  if (path === '/pricing') return '/calculator';
+  if (path === '/restaurants') return '/industries/restaurants';
+  if (path === '/contact-centres' || path === '/contact-centers') return '/industries/contact-centre';
+  if (path === '/logistic-centres' || path === '/logistic-centers' || path === '/logistics') {
+    return '/industries/logistics';
+  }
+  if (path === '/aviation') return '/industries/aviation';
+  if (path === '/industries') return '/#industries';
+  if (path === '/case-studies') return '/#industries';
+
+  // Blog tag archives → blog index
+  if (path === '/blog/tags' || path.startsWith('/blog/tags/')) return '/blog';
 
   // EN ranking / short industry aliases
   if (path === '/aviation-scheduling-software') return '/industries/aviation';
@@ -83,6 +103,16 @@ export function legacyPathRedirect(pathname: string): string | null {
   if (path === '/about-us') return '/about';
   const locAboutUs = path.match(/^\/(sv|lt)\/about-us$/);
   if (locAboutUs) return localePath(locAboutUs[1] === 'sv' ? 'se' : 'lt', '/about');
+
+  // Spanish locale removed → English equivalents (strip /es)
+  if (path === '/es' || path === '/es/') return '/';
+  if (path.startsWith('/es/')) {
+    const rest = path.slice(3) || '/';
+    const mapped = legacyPathRedirect(rest);
+    if (mapped) return mapped;
+    if (rest === '/home' || rest === '/') return '/';
+    return rest;
+  }
 
   // English used to live under `/en/…`; strip and remap.
   if (path === '/en' || path === '/en/') return '/';
@@ -102,6 +132,8 @@ export function legacyPathRedirect(pathname: string): string | null {
     if (enIndustries && isIndustrySlug(enIndustries[1])) {
       return `/industries/${enIndustries[1]}`;
     }
+    const nested = legacyPathRedirect(rest);
+    if (nested) return nested;
     return rest;
   }
 
@@ -147,11 +179,12 @@ export function legacyPathRedirect(pathname: string): string | null {
   // Locale home aliases (/sv/startsida, /lt/pradzia, /sv/home, …) 301 in middleware
   // to slashless `/sv` / `/lt`. Never redirect between /sv ↔ /sv/ or /lt ↔ /lt/.
 
-  // Confirmed /post/ → /blog/
+  // Confirmed /post/ → /blog/ (unknown posts → /blog via middleware)
   const postMatch = path.match(/^\/post\/([^/]+)$/);
   if (postMatch) {
     const target = CONFIRMED_POST_REDIRECTS[postMatch[1]];
     if (target) return target;
+    return '/blog';
   }
 
   return null;

@@ -14,7 +14,7 @@ import {
   Steps,
   Testimonial,
 } from './Blocks';
-import { SwedishArlandaCase as ArlandaCase } from './ArlandaCase';
+import { SwedishAirportCase as AirportCase } from './AirportCase';
 import { SwedishHomeFeatures as HomeFeatures } from './HomeFeatures';
 import HomeService from './HomeService.astro';
 import { SwedishHomeFeatureAnnounce as HomeFeatureAnnounce } from './HomeFeatureAnnounce';
@@ -78,7 +78,7 @@ const SUPPORTED =
     <>
       <HomeFeatures locale={locale} client:load />
       <HomeService locale={locale} />
-      <ArlandaCase locale={locale} client:load />
+      <AirportCase locale={locale} client:load />
       <HomeFeatureAnnounce locale={locale} client:load demoHref={localePath(locale, '/get-in-touch')} />
       <HomeIndustries client:load locale={locale} />
       <IntegrationsHub locale={locale} demoHref={localePath(locale, '/get-in-touch')} />

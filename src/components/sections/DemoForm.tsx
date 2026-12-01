@@ -1,7 +1,7 @@
 import { withSwedish } from '../../lib/swedish/react';
-import { useMemo, useState, type FormEvent } from 'react';
-import { DEMO_FORM_ID } from '../../lib/config';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ui, type Locale } from '../../lib/locales';
+import { FORM_FALLBACK_EMAIL } from '../../lib/form-mail';
 
 type FieldModel = {
   target: string;
@@ -55,21 +55,23 @@ function fieldError(field: FieldModel, raw: string, locale: Locale): string {
 }
 
 /**
- * Book a Demo — submits to Wix Forms via /api/demo-form.
- * Email notifications: Wix dashboard Automations — not this codebase.
+ * Book a Demo — submits to /api/demo-form (email via FORM_RECIPIENT).
  */
 export default function DemoForm({
   heading,
   subheading,
   fields,
-  formId,
   loadError,
   locale = 'en',
 }: Props) {
-  const resolvedFormId = formId || DEMO_FORM_ID;
+  const openedAt = useRef(Date.now());
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
+
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
 
   const ordered = useMemo(() => fields.filter((f) => f.target), [fields]);
 
@@ -87,17 +89,36 @@ export default function DemoForm({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
 
+    const first_name = (data.first_name || data.full_name || data.name || '').trim();
+    const email = (data.email || '').trim();
+    const company = (data.company || '').trim();
+
     setStatus('loading');
     try {
       const res = await fetch('/api/demo-form', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ formId: resolvedFormId, submissions: data }),
+        body: JSON.stringify({
+          kind: 'demo',
+          first_name,
+          email,
+          company,
+          phone: data.phone || '',
+          challenges: data.challenges || data.message || '',
+          systems: data.systems || data.tools || '',
+          employees: data.employees || data.team_size || '',
+          industry: data.industry || '',
+          locale,
+          pageUrl: typeof window !== 'undefined' ? window.location.href : '',
+          website: data.website || '',
+          formOpenedAt: openedAt.current,
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.fieldErrors) setErrors(json.fieldErrors);
-        setFormError(json.error || ui('formFail', locale));
+        const fallback = json.fallback || FORM_FALLBACK_EMAIL;
+        setFormError(`${json.error || ui('formFail', locale)} (${fallback})`);
         setStatus('error');
         return;
       }
@@ -141,6 +162,14 @@ export default function DemoForm({
           <p className="muted t-body2">{ui('formReply', locale)}</p>
         </div>
         <form onSubmit={onSubmit} noValidate>
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            style={{ position: 'absolute', left: '-9999px', height: 0, width: 0, opacity: 0 }}
+          />
           {ordered.map((field) => {
             const isTextarea =
               field.viewFieldType === 'TEXT_AREA' ||
