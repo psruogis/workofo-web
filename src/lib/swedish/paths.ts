@@ -12,6 +12,8 @@ const pagePaths: Record<string, string> = {
   '/customers': '/kunder',
   '/privacy': '/integritetspolicy',
   '/cookie-policy': '/cookies',
+  '/terms': '/allmanna-villkor',
+  '/ai-transparency': '/ai-transparens',
   '/system-requirements': '/systemkrav',
   '/industries/retail': '/branscher/handel',
   '/industries/contact-centre': '/branscher/kontaktcenter',

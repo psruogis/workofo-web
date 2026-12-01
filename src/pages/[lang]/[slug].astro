@@ -5,7 +5,9 @@
 import CmsPage from '../../components/CmsPage.astro';
 import { isLocale, type Locale } from '../../lib/locales';
 import { localePath } from '../../lib/paths';
+import LegalMarkdownPage from '../../components/sections/LegalMarkdownPage.astro';
 import PolicyPage from '../../components/sections/PolicyPage.astro';
+import { isLegalDoc } from '../../lib/legal-docs';
 import { isPolicyPage } from '../../lib/policies';
 
 const rawLang = Astro.params.lang;
@@ -31,5 +33,6 @@ if (slug === 'blog') {
 // `/{se|lt}/home`. Public `/sv/startsida`, `/lt/pradzia`, and `/sv|/lt/home` 301 to locale roots.
 
 const policy = isPolicyPage(slug) ? slug : undefined;
+const legal = isLegalDoc(slug) ? slug : undefined;
 ---
-{policy ? <PolicyPage locale={locale} page={policy} /> : <CmsPage locale={locale} slug={slug} />}
+{policy ? <PolicyPage locale={locale} page={policy} /> : legal ? <LegalMarkdownPage locale={locale} page={legal} /> : <CmsPage locale={locale} slug={slug} />}

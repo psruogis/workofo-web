@@ -20,6 +20,8 @@ const paths: Record<string, string> = {
   '/customers': '/klientai',
   '/privacy': '/privatumo-politika',
   '/cookie-policy': '/slapukai',
+  '/terms': '/bendrosios-salygos',
+  '/ai-transparency': '/di-skaidrumas',
   '/system-requirements': '/sistemos-reikalavimai',
   '/industries/retail': '/sektoriai/mazmenine-prekyba',
   '/industries/aviation': '/sektoriai/aviacija',

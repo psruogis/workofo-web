@@ -1,0 +1,41 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import type { Locale } from '../../lib/locales';
+import { isLegalDoc, legalDocs, loadLegalHtml, type LegalDocKey } from '../../lib/legal-docs';
+
+interface Props {
+  locale: Locale;
+  page: LegalDocKey;
+}
+
+const { locale, page } = Astro.props;
+if (!isLegalDoc(page)) {
+  return new Response('Not found', { status: 404 });
+}
+
+const meta = legalDocs[page];
+const title = meta[locale];
+const html = loadLegalHtml(page, locale);
+---
+
+<SiteLayout locale={locale} title={`${title} | Workofo`} pathWithoutLang={meta.path}>
+  <article class="policy legal-md">
+    <h1>{title}</h1>
+    <div class="legal-md__body" set:html={html} />
+  </article>
+</SiteLayout>
+
+<style>
+  .policy { width: min(calc(100% - 48px), 48rem); margin: 0 auto; padding: clamp(48px, 8vw, 104px) 0; }
+  .policy h1 { margin: 0 0 24px; font-size: clamp(36px, 6vw, 60px); line-height: 1.08; text-wrap: balance; }
+  .legal-md__body :global(h2) { margin: 36px 0 10px; font-size: clamp(23px, 3vw, 30px); scroll-margin-top: 110px; }
+  .legal-md__body :global(h3) { margin: 28px 0 8px; font-size: clamp(18px, 2.4vw, 22px); }
+  .legal-md__body :global(p),
+  .legal-md__body :global(li) { margin: 0 0 16px; line-height: 1.65; }
+  .legal-md__body :global(ul),
+  .legal-md__body :global(ol) { margin: 0 0 16px; padding-left: 1.25em; }
+  .legal-md__body :global(li) { margin-bottom: 8px; }
+  .legal-md__body :global(a) { text-decoration: underline; text-underline-offset: .2em; }
+  .legal-md__body :global(em) { font-style: italic; }
+  .legal-md__body :global(strong) { font-weight: 600; }
+</style>

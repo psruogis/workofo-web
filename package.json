@@ -26,8 +26,9 @@
     "@wix/seo": "^1.0.51",
     "@wix/services-manager": "1.0.7",
     "astro": "^5.8.0",
-    "typescript": "^5.8.3",
-    "parse5": "6.0.1"
+    "marked": "^15.0.12",
+    "parse5": "6.0.1",
+    "typescript": "^5.8.3"
   },
   "devDependencies": {
     "@astrojs/cloudflare": "^12.5.3",

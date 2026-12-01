@@ -64,10 +64,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return stamp(await next());
   }
 
-  if (/^\/(?:(?:en|se|sv|lt)\/)?(?:ai-transparency|ai-transparens|di-skaidrumas|terms|allmanna-villkor|bendrosios-salygos)\/?$/.test(pathname)) {
-    return stamp(new Response('Not found', { status: 404 }));
-  }
-
   // /post/* → confirmed blog URL or /blog (never 404 or soft-home)
   const unknownPost = pathname.match(/^\/post\/([^/]+)\/?$/);
   if (unknownPost) {

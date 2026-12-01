@@ -20,7 +20,7 @@ const CLIENT_LOGOS = [
   { name: 'Senukai', image: '/clients/senukai.png?v=2' },
   { name: 'Barbora', image: '/clients/barbora.png?v=2' },
   { name: 'Tele2', image: '/clients/tele2.png?v=2' },
-  { name: 'Decathlon', image: '/logos/decathlon-logo.png?v=1' },
+  { name: 'Decathlon', image: '/logos/decathlon-logo.png?v=2' },
 ];
 
 /** Modern homepage hero — EN SEO copy used as placeholder for SE until rewritten. */

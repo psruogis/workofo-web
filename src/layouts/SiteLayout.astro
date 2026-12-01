@@ -107,6 +107,8 @@ const blogHref = localePath(locale, '/blog');
 const calculatorHref = localePath(locale, '/calculator');
 const privacyHref = localePath(locale, '/privacy');
 const cookieHref = localePath(locale, '/cookie-policy');
+const termsHref = localePath(locale, '/terms');
+const aiTransparencyHref = localePath(locale, '/ai-transparency');
 const linkedInHref = 'https://www.linkedin.com/company/workofo';
 
 /** Company — name-only (no descriptions). Contact is /contact, not get-in-touch. */
@@ -149,7 +151,8 @@ const footerStart = sortFooterLinks([
 const footerLegal = sortFooterLinks([
   { label: 'Privacy policy', href: privacyHref },
   { label: 'Cookie policy', href: cookieHref },
-  // Terms + AI transparency: only after /content/*.md exists (Max). Do not add placeholder links.
+  { label: 'Terms', href: termsHref },
+  { label: 'AI transparency', href: aiTransparencyHref },
 ]);
 
 const footerOffices = [

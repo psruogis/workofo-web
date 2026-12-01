@@ -251,7 +251,7 @@ export function HomeProof() {
             </blockquote>
             <figcaption>
               <img
-                src="/logos/decathlon-logo.png?v=1"
+                src="/logos/decathlon-logo.png?v=2"
                 alt="Decathlon"
                 width={120}
                 height={40}
