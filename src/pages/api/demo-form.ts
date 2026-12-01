@@ -1,11 +1,19 @@
 import type { APIRoute } from 'astro';
-import { submissions } from '@wix/forms';
+import { forms, submissions } from '@wix/forms';
 import { DEMO_FORM_ID } from '../../lib/config';
-import { validateAndMapForm, type FormInput } from '../../lib/form-wix';
+import {
+  buildWixSubmissions,
+  extractFormFieldTargets,
+  validateAndMapForm,
+  type FormInput,
+} from '../../lib/form-wix';
 
 /**
  * Demo + contact form submissions → Wix Forms.
  * Notification email is sent by Wix (form / Automations settings) — not by this app.
+ *
+ * Field keys are read from the live form schema; unknown keys (employees, industry, …)
+ * are folded into message/challenges as plain lines.
  */
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -31,9 +39,36 @@ export const POST: APIRoute = async ({ request }) => {
       });
     }
 
+    let schemaTargets: string[] = [];
+    try {
+      const form = await forms.getForm(formId);
+      schemaTargets = extractFormFieldTargets(form as { fields?: Array<{ target?: string; hidden?: boolean }> });
+    } catch (schemaErr) {
+      console.error('[api/demo-form] Could not load Wix form schema', schemaErr);
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: 'Could not load form schema. Please try again.',
+        }),
+        { status: 502, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
+    if (!schemaTargets.length) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error: 'Form schema has no fields.',
+        }),
+        { status: 502, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
+    const mapped = buildWixSubmissions(body, schemaTargets);
+
     const result = await submissions.createSubmission({
       formId,
-      submissions: validated.submissions,
+      submissions: mapped,
     });
 
     return new Response(JSON.stringify({ ok: true, id: result._id }), {
@@ -43,7 +78,11 @@ export const POST: APIRoute = async ({ request }) => {
   } catch (err: unknown) {
     const anyErr = err as {
       message?: string;
-      details?: { validationError?: { fieldViolations?: Array<{ data?: { errors?: Array<{ errorPath?: string; errorMessage?: string }> } }> } };
+      details?: {
+        validationError?: {
+          fieldViolations?: Array<{ data?: { errors?: Array<{ errorPath?: string; errorMessage?: string }> } }>;
+        };
+      };
     };
     console.error('[api/demo-form] Wix Forms submit failed', err);
 
