@@ -5,7 +5,7 @@
  */
 import type { Locale } from '../../lib/locales';
 import { localePath } from '../../lib/paths';
-import { LOGIN_URL } from '../../lib/config';
+import { DEMO_FORM_ID, LOGIN_URL } from '../../lib/config';
 import { SwedishContactMessageForm as ContactMessageForm } from './ContactMessageForm';
 
 type Props = {
@@ -168,7 +168,7 @@ const offices = [
           </dl>
         </div>
         <div class="contact-form-card" data-reveal>
-          <ContactMessageForm client:load locale={locale} demoHref={demoHref} />
+          <ContactMessageForm client:load locale={locale} formId={DEMO_FORM_ID} demoHref={demoHref} />
         </div>
       </div>
     </div>

@@ -1,8 +1,8 @@
 import { withSwedish } from '../../lib/swedish/react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { DEMO_FORM_ID } from '../../lib/config';
 import { ui, type Locale } from '../../lib/locales';
 import { localePath } from '../../lib/paths';
-import { FORM_FALLBACK_EMAIL } from '../../lib/form-mail';
 
 type FieldModel = {
   target: string;
@@ -106,15 +106,17 @@ function CheckIcon({ size = 14 }: { size?: number }) {
 }
 
 /**
- * Book a Demo — submits to /api/demo-form (email via FORM_RECIPIENT).
+ * Book a Demo — submits to /api/demo-form → Wix Forms (Wix sends the notification email).
  */
 export default function DemoForm({
   heading,
   subheading,
   fields,
+  formId,
   loadError,
   locale = 'en',
 }: Props) {
+  const resolvedFormId = formId || DEMO_FORM_ID;
   const productHref = localePath(locale, '/product');
   const successCopy = DEMO_SUCCESS_COPY[locale];
   const openedAt = useRef(Date.now());
@@ -155,13 +157,16 @@ export default function DemoForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           kind: 'demo',
+          formId: resolvedFormId,
           first_name,
+          last_name: data.last_name || '',
           email,
           company,
           phone: data.phone || '',
           challenges: data.challenges || data.message || '',
+          message: data.message || data.challenges || '',
           systems: data.systems || data.tools || '',
-          employees: data.employees || data.team_size || '',
+          employees: data.employees || data.employee_count || data.team_size || '',
           industry: data.industry || '',
           locale,
           pageUrl: typeof window !== 'undefined' ? window.location.href : '',
@@ -172,8 +177,7 @@ export default function DemoForm({
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.fieldErrors) setErrors(json.fieldErrors);
-        const fallback = json.fallback || FORM_FALLBACK_EMAIL;
-        setFormError(`${json.error || ui('formFail', locale)} (${fallback})`);
+        setFormError(json.error || ui('formFail', locale));
         setStatus('error');
         return;
       }

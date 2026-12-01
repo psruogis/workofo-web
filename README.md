@@ -78,28 +78,23 @@ Legacy `Pages` / `Sections` are abandoned — do not edit them for the live site
 
 | Variable | Purpose |
 |----------|---------|
-| `FORM_RECIPIENT` | Demo/contact email recipient. Default `max@arvinge.se`. Later: `contact@workofo.com` |
-| `RESEND_API_KEY` | **Required on www.** Resend API key for live delivery |
-| `FORM_FROM_EMAIL` | Optional Resend From address (default `Workofo <onboarding@resend.dev>`) |
-| `FORM_MAIL_MOCK` | Set `1` to allow mock success without a Resend key (local/CI). Production without key returns 502 |
-| `PUBLIC_WIX_DEMO_FORM_ID` | Legacy Wix Forms id (no longer required for email) |
+| `PUBLIC_WIX_DEMO_FORM_ID` | Wix Forms schema id for Book a Demo / contact. Default in `src/lib/config.ts`: `6486f3c4-153f-4704-9180-82dc3572dc2f` |
 
-See `.env.example`. Demo + contact forms POST to `/api/demo-form` and email `FORM_RECIPIENT`.
+See `.env.example`. Demo + contact forms (EN/SV/LT) POST to `/api/demo-form`, which calls `submissions.createSubmission` on that form id. **Notification email is sent by Wix** (Forms dashboard Automations / email notifications) — not by Resend or any app mail provider.
 
-### Bind live email (Max)
+### Field map (`/api/demo-form` → Wix)
 
-`wix env pull` currently has **no** `RESEND_API_KEY` / `FORM_RECIPIENT` — that is why submissions showed success with no inbox mail (mock path).
-
-CLI `wix env set` needs `VELO.APP_ENVIRONMENT_VARIABLE_UPSERT` (denied for `max@arvinge.se` as of 2026-12-01). Use the dashboard:
-
-1. Open the Workofo **headless** project dashboard (site bound to www.workofo.com).
-2. **Developer Tools → Secrets Manager → Add Secret**
-3. Add exactly:
-   - `RESEND_API_KEY` = `re_…` from [resend.com/api-keys](https://resend.com/api-keys)
-   - `FORM_RECIPIENT` = `max@arvinge.se` (optional; code already defaults to this)
-   - optional `FORM_FROM_EMAIL` = a Resend-verified from address
-4. Re-release: `CI=1 npm run build` then `npm run release` (or release after next code ship).
-5. Submit one demo/contact form → email should arrive at `max@arvinge.se`.
+| Wix key | Source |
+|---------|--------|
+| `first_name` | Full name minus last word (or whole name if one word) |
+| `last_name` | Last word of full name (same as first when single word); also accepts explicit `last_name` |
+| `email` | Email |
+| `company` | Company |
+| `phone` | Phone |
+| `employees` (+ `employee_count` alias) | Employees / team size |
+| `industry` | Industry |
+| `challenges` / `message` | Challenges or contact message (both filled when present) |
+| `systems` | Systems / tools |
 
 ## Develop
 

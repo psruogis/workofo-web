@@ -1,8 +1,8 @@
 import { withSwedish } from '../../lib/swedish/react';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type CSSProperties } from 'react';
+import { DEMO_FORM_ID } from '../../lib/config';
 import { ui, type Locale } from '../../lib/locales';
 import { localePath } from '../../lib/paths';
-import { FORM_FALLBACK_EMAIL } from '../../lib/form-mail';
 
 type FieldModel = {
   target: string;
@@ -197,9 +197,11 @@ function CheckIcon({ size = 14 }: { size?: number }) {
 
 export default function ContactBookDemo({
   fields = [],
+  formId,
   loadError,
   locale = 'en',
 }: Props) {
+  const resolvedFormId = formId || DEMO_FORM_ID;
   const privacyHref = localePath(locale, '/privacy');
   const productHref = localePath(locale, '/product');
   const intro = INTRO_COPY[locale];
@@ -352,18 +354,16 @@ export default function ContactBookDemo({
       const res = await fetch('/api/demo-form', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          formId: resolvedFormId,
+          message: data.challenges,
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.fieldErrors) setErrors(json.fieldErrors);
-        const fallback = json.fallback || FORM_FALLBACK_EMAIL;
-        setFormError(
-          `${json.error || ui('formFail', locale)} (${fallback})`.replace(
-            ` (${fallback}) (${fallback})`,
-            ` (${fallback})`,
-          ),
-        );
+        setFormError(json.error || ui('formFail', locale));
         setStatus('error');
         return;
       }

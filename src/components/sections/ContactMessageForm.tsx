@@ -1,8 +1,8 @@
 import { withSwedish } from '../../lib/swedish/react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { DEMO_FORM_ID } from '../../lib/config';
 import { ui, type Locale } from '../../lib/locales';
 import { localePath } from '../../lib/paths';
-import { FORM_FALLBACK_EMAIL } from '../../lib/form-mail';
 
 const TOPICS = [
   'General question',
@@ -78,12 +78,14 @@ function CheckIcon({ size = 14 }: { size?: number }) {
 }
 
 /**
- * Contact page message form — posts to /api/demo-form (email).
+ * Contact page message form — posts to /api/demo-form → Wix Forms (EN/SV/LT).
  */
 export default function ContactMessageForm({
   locale = 'en',
+  formId,
   demoHref,
 }: Props) {
+  const resolvedFormId = formId || DEMO_FORM_ID;
   const privacyHref = localePath(locale, '/privacy');
   const productHref = localePath(locale, '/product');
   const successCopy = CONTACT_SUCCESS_COPY[locale];
@@ -133,10 +135,12 @@ export default function ContactMessageForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           kind: 'contact',
+          formId: resolvedFormId,
           first_name: name,
           email,
           company,
           phone,
+          message,
           challenges: message,
           topic,
           locale,
@@ -148,8 +152,7 @@ export default function ContactMessageForm({
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.fieldErrors) setErrors(json.fieldErrors);
-        const fallback = json.fallback || FORM_FALLBACK_EMAIL;
-        setFormError(`${json.error || ui('formFail', locale)} (${fallback})`);
+        setFormError(json.error || ui('formFail', locale));
         setStatus('error');
         return;
       }
