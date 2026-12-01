@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, envField } from 'astro/config';
 import wix from "@wix/astro";
 import wixPages from "@wix/astro-pages";
 
@@ -26,4 +26,32 @@ export default defineConfig({
   },
 
   output: "server",
+
+  // Required so Wix Secrets Manager / `wix env set` injects server secrets at runtime.
+  env: {
+    schema: {
+      FORM_RECIPIENT: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+        default: "max@arvinge.se",
+      }),
+      RESEND_API_KEY: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
+      FORM_FROM_EMAIL: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
+      /** Set to "1" to allow mock success without RESEND_API_KEY (local only). */
+      FORM_MAIL_MOCK: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
+    },
+  },
 });

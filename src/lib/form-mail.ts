@@ -1,7 +1,9 @@
 /**
  * Shared contact/demo form validation + email delivery.
- * Recipient: FORM_RECIPIENT (default max@arvinge.se). Prod → contact@workofo.com.
- * Delivery: Resend when RESEND_API_KEY is set; otherwise mock-safe log (local/CI).
+ * Recipient: FORM_RECIPIENT (default max@arvinge.se). Later: contact@workofo.com.
+ * Delivery: Resend when RESEND_API_KEY is set.
+ * Without a key: mock only when FORM_MAIL_MOCK=1 or NODE_ENV !== production;
+ * production refuses fake success so submissions are not silently dropped.
  */
 
 export type FormKind = 'demo' | 'contact';
@@ -30,13 +32,27 @@ export const DEFAULT_FORM_RECIPIENT = 'max@arvinge.se';
 export const FORM_FALLBACK_EMAIL = 'contact@workofo.com';
 export const MIN_FORM_MS = 2500;
 
-export function formRecipient(): string {
-  const fromEnv =
-    (typeof process !== 'undefined' && process.env?.FORM_RECIPIENT) ||
-    (typeof import.meta !== 'undefined' &&
-      (import.meta as ImportMeta & { env?: Record<string, string> }).env?.FORM_RECIPIENT) ||
-    '';
-  return String(fromEnv || DEFAULT_FORM_RECIPIENT).trim() || DEFAULT_FORM_RECIPIENT;
+export type FormMailEnv = {
+  recipient?: string;
+  apiKey?: string;
+  from?: string;
+  /** "1" / "true" forces mock success without an API key */
+  mock?: string;
+};
+
+function readProcessEnv(key: string): string {
+  const fromProcess =
+    typeof process !== 'undefined' ? process.env?.[key] : undefined;
+  const fromMeta =
+    typeof import.meta !== 'undefined'
+      ? (import.meta as ImportMeta & { env?: Record<string, string> }).env?.[key]
+      : undefined;
+  return String(fromProcess || fromMeta || '').trim();
+}
+
+export function formRecipient(override?: string): string {
+  const fromEnv = String(override || readProcessEnv('FORM_RECIPIENT') || '').trim();
+  return fromEnv || DEFAULT_FORM_RECIPIENT;
 }
 
 export function normalizeLocale(raw?: string): 'en' | 'sv' | 'lt' {
@@ -140,35 +156,49 @@ export type SendResult =
   | { ok: true; mock?: boolean; id?: string }
   | { ok: false; error: string };
 
-export async function sendFormEmail(data: FormPayload): Promise<SendResult> {
+export async function sendFormEmail(
+  data: FormPayload,
+  env: FormMailEnv = {},
+): Promise<SendResult> {
   if (data.website) {
     // Silent honeypot success
     return { ok: true, mock: true };
   }
 
-  const to = formRecipient();
+  const to = formRecipient(env.recipient);
   const subject = buildSubject(data);
   const text = buildBody(data);
-  const apiKey =
-    (typeof process !== 'undefined' && process.env?.RESEND_API_KEY) ||
-    (typeof import.meta !== 'undefined' &&
-      (import.meta as ImportMeta & { env?: Record<string, string> }).env?.RESEND_API_KEY) ||
-    '';
+  const apiKey = String(env.apiKey || readProcessEnv('RESEND_API_KEY') || '').trim();
+  const mockFlag = String(env.mock || readProcessEnv('FORM_MAIL_MOCK') || '')
+    .trim()
+    .toLowerCase();
+  const allowMock =
+    mockFlag === '1' ||
+    mockFlag === 'true' ||
+    (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production');
 
   if (!apiKey) {
-    console.info('[form-mail] MOCK send (no RESEND_API_KEY)', {
-      to,
-      subject,
-      replyTo: data.email,
-      text,
-    });
-    return { ok: true, mock: true };
+    if (allowMock) {
+      console.info('[form-mail] MOCK send (no RESEND_API_KEY)', {
+        to,
+        subject,
+        replyTo: data.email,
+        text,
+      });
+      return { ok: true, mock: true };
+    }
+    console.error(
+      '[form-mail] RESEND_API_KEY missing — refusing fake success. Set via Wix Secrets Manager.',
+    );
+    return {
+      ok: false,
+      error:
+        'Email delivery is not configured. Set RESEND_API_KEY in Wix Secrets Manager.',
+    };
   }
 
   const from =
-    (typeof process !== 'undefined' && process.env?.FORM_FROM_EMAIL) ||
-    (typeof import.meta !== 'undefined' &&
-      (import.meta as ImportMeta & { env?: Record<string, string> }).env?.FORM_FROM_EMAIL) ||
+    String(env.from || readProcessEnv('FORM_FROM_EMAIL') || '').trim() ||
     'Workofo <onboarding@resend.dev>';
 
   try {

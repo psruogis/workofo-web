@@ -7665,8 +7665,9 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: var(--text-h3);
-  line-height: var(--leading-h3);
+  /* Subtle step above confirm-body (--text-lede); same display treatment as card titles */
+  font-size: clamp(1.22rem, 1.8vw, 1.5rem);
+  line-height: 1.28;
   letter-spacing: var(--tracking);
   color: var(--foreground);
   text-wrap: balance;
@@ -7677,6 +7678,7 @@ body:has(.home-top-band--timeline) .site-header.is-scrolled {
   line-height: var(--leading-lede);
   color: var(--muted);
   max-width: 36rem;
+  text-wrap: pretty;
 }
 .contact-demo__confirm-body strong {
   color: var(--foreground);

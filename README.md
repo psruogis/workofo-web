@@ -78,12 +78,28 @@ Legacy `Pages` / `Sections` are abandoned — do not edit them for the live site
 
 | Variable | Purpose |
 |----------|---------|
-| `FORM_RECIPIENT` | Demo/contact email recipient. Default `max@arvinge.se`. Production: `contact@workofo.com` |
-| `RESEND_API_KEY` | Resend API key for live delivery. Without it, `/api/demo-form` logs the message and returns success (mock-safe local path) |
+| `FORM_RECIPIENT` | Demo/contact email recipient. Default `max@arvinge.se`. Later: `contact@workofo.com` |
+| `RESEND_API_KEY` | **Required on www.** Resend API key for live delivery |
 | `FORM_FROM_EMAIL` | Optional Resend From address (default `Workofo <onboarding@resend.dev>`) |
+| `FORM_MAIL_MOCK` | Set `1` to allow mock success without a Resend key (local/CI). Production without key returns 502 |
 | `PUBLIC_WIX_DEMO_FORM_ID` | Legacy Wix Forms id (no longer required for email) |
 
 See `.env.example`. Demo + contact forms POST to `/api/demo-form` and email `FORM_RECIPIENT`.
+
+### Bind live email (Max)
+
+`wix env pull` currently has **no** `RESEND_API_KEY` / `FORM_RECIPIENT` — that is why submissions showed success with no inbox mail (mock path).
+
+CLI `wix env set` needs `VELO.APP_ENVIRONMENT_VARIABLE_UPSERT` (denied for `max@arvinge.se` as of 2026-12-01). Use the dashboard:
+
+1. Open the Workofo **headless** project dashboard (site bound to www.workofo.com).
+2. **Developer Tools → Secrets Manager → Add Secret**
+3. Add exactly:
+   - `RESEND_API_KEY` = `re_…` from [resend.com/api-keys](https://resend.com/api-keys)
+   - `FORM_RECIPIENT` = `max@arvinge.se` (optional; code already defaults to this)
+   - optional `FORM_FROM_EMAIL` = a Resend-verified from address
+4. Re-release: `CI=1 npm run build` then `npm run release` (or release after next code ship).
+5. Submit one demo/contact form → email should arrive at `max@arvinge.se`.
 
 ## Develop
 

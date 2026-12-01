@@ -1,9 +1,16 @@
 import type { APIRoute } from 'astro';
+import {
+  FORM_FROM_EMAIL,
+  FORM_MAIL_MOCK,
+  FORM_RECIPIENT,
+  RESEND_API_KEY,
+} from 'astro:env/server';
 import { sendFormEmail, validateFormPayload, FORM_FALLBACK_EMAIL, type FormPayload } from '../../lib/form-mail';
 
 /**
- * Demo + contact form submissions → email via Resend (or mock log without API key).
+ * Demo + contact form submissions → email via Resend.
  * Recipient: FORM_RECIPIENT (default max@arvinge.se).
+ * Secrets come from astro:env/server (Wix Secrets Manager / wix env).
  */
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -46,7 +53,12 @@ export const POST: APIRoute = async ({ request }) => {
       );
     }
 
-    const result = await sendFormEmail(validated.data);
+    const result = await sendFormEmail(validated.data, {
+      recipient: FORM_RECIPIENT,
+      apiKey: RESEND_API_KEY,
+      from: FORM_FROM_EMAIL,
+      mock: FORM_MAIL_MOCK,
+    });
     if (!result.ok) {
       console.error('[api/demo-form] send failed', result.error);
       return new Response(
