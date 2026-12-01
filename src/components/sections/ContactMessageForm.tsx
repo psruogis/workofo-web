@@ -18,6 +18,65 @@ type Props = {
   demoHref: string;
 };
 
+const CONTACT_SUCCESS_COPY = {
+  en: {
+    title: (name: string) => `Thanks, ${name}. Your message is in.`,
+    bodyBefore: 'We will get back to you at ',
+    bodyAfter: ' within one working day.',
+    requestLabel: 'Your message',
+    sent: 'Request sent',
+    needMore: 'Need to add something?',
+    explore: 'Explore the product',
+  },
+  se: {
+    title: (name: string) => `Tack, ${name}. Ditt meddelande är skickat.`,
+    bodyBefore: 'Vi återkommer till dig på ',
+    bodyAfter: ' inom en arbetsdag.',
+    requestLabel: 'Ditt meddelande',
+    sent: 'Förfrågan skickad',
+    needMore: 'Behöver du komplettera?',
+    explore: 'Utforska produkten',
+  },
+  lt: {
+    title: (name: string) => `Ačiū, ${name}. Jūsų žinutė gauta.`,
+    bodyBefore: 'Susisieksime su jumis adresu ',
+    bodyAfter: ' per vieną darbo dieną.',
+    requestLabel: 'Jūsų žinutė',
+    sent: 'Užklausa išsiųsta',
+    needMore: 'Reikia ką nors papildyti?',
+    explore: 'Susipažinkite su produktu',
+  },
+} as const;
+
+type SubmittedContact = {
+  first_name: string;
+  email: string;
+  company: string;
+  phone: string;
+  message: string;
+  topic: string;
+};
+
+function firstNameOf(full: string): string {
+  const trimmed = full.trim();
+  if (!trimmed) return '';
+  return trimmed.split(/\s+/)[0] ?? trimmed;
+}
+
+function CheckIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M3.2 8.2l3.1 3.1 6.5-6.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /**
  * Contact page message form — posts to /api/demo-form (email).
  */
@@ -26,12 +85,15 @@ export default function ContactMessageForm({
   demoHref,
 }: Props) {
   const privacyHref = localePath(locale, '/privacy');
+  const productHref = localePath(locale, '/product');
+  const successCopy = CONTACT_SUCCESS_COPY[locale];
   const openedAt = useRef(Date.now());
   const [topic, setTopic] = useState<(typeof TOPICS)[number]>('General question');
   const [privacy, setPrivacy] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
+  const [submitted, setSubmitted] = useState<SubmittedContact | null>(null);
 
   useEffect(() => {
     openedAt.current = Date.now();
@@ -39,6 +101,7 @@ export default function ContactMessageForm({
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (status === 'success' || status === 'loading') return;
     setFormError('');
     const form = e.currentTarget;
     const fd = new FormData(form);
@@ -90,6 +153,14 @@ export default function ContactMessageForm({
         setStatus('error');
         return;
       }
+      setSubmitted({
+        first_name: name,
+        email,
+        company,
+        phone,
+        message,
+        topic,
+      });
       setStatus('success');
     } catch {
       setFormError(ui('formNetwork', locale));
@@ -97,11 +168,76 @@ export default function ContactMessageForm({
     }
   }
 
-  if (status === 'success') {
+  if (status === 'success' && submitted) {
     return (
-      <div className="contact-page__form-success" data-reveal>
-        <p className="t-overline">Message sent</p>
-        <h3>{ui('formSuccess', locale)}</h3>
+      <div className="contact-page__form contact-page__form--success">
+        <div className="contact-demo__confirm" role="status" aria-live="polite">
+          <span className="contact-demo__confirm-icon" aria-hidden="true">
+            <CheckIcon size={18} />
+          </span>
+          <h3 className="contact-demo__confirm-title">
+            {successCopy.title(firstNameOf(submitted.first_name))}
+          </h3>
+          <p className="contact-demo__confirm-body">
+            {successCopy.bodyBefore}
+            <strong>{submitted.email}</strong>
+            {successCopy.bodyAfter}
+          </p>
+        </div>
+
+        <hr className="contact-demo__divider" />
+
+        <fieldset className="contact-demo__group contact-demo__group--readonly" disabled>
+          <legend className="contact-demo__group-label">{successCopy.requestLabel}</legend>
+          <div className="contact-demo__chips contact-demo__chips--readonly" aria-hidden="true">
+            <span className="contact-demo__chip contact-demo__chip--static">{submitted.topic}</span>
+          </div>
+          <div className="contact-page__form-row">
+            <label className="contact-page__field">
+              <span className="contact-page__label">Full name</span>
+              <input type="text" value={submitted.first_name} readOnly tabIndex={-1} />
+            </label>
+            <label className="contact-page__field">
+              <span className="contact-page__label">Email</span>
+              <input type="email" value={submitted.email} readOnly tabIndex={-1} />
+            </label>
+          </div>
+          <div className="contact-page__form-row">
+            <label className="contact-page__field">
+              <span className="contact-page__label">
+                {locale === 'se' ? 'Företag' : 'Company'}
+              </span>
+              <input type="text" value={submitted.company} readOnly tabIndex={-1} />
+            </label>
+            <label className="contact-page__field">
+              <span className="contact-page__label">Phone</span>
+              <input type="tel" value={submitted.phone} readOnly tabIndex={-1} />
+            </label>
+          </div>
+          <label className="contact-page__field">
+            <span className="contact-page__label">Message</span>
+            <textarea value={submitted.message} readOnly tabIndex={-1} rows={5} />
+          </label>
+        </fieldset>
+
+        <button
+          className="btn contact-page__submit contact-demo__submit--sent"
+          type="button"
+          disabled
+        >
+          <CheckIcon size={16} />
+          {successCopy.sent}
+        </button>
+
+        <div className="contact-demo__after">
+          <p className="contact-demo__after-mail">
+            {successCopy.needMore}{' '}
+            <a href="mailto:contact@workofo.com">contact@workofo.com</a>
+          </p>
+          <a className="contact-demo__after-link" href={productHref}>
+            {successCopy.explore}
+          </a>
+        </div>
       </div>
     );
   }

@@ -1,6 +1,7 @@
 import { withSwedish } from '../../lib/swedish/react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ui, type Locale } from '../../lib/locales';
+import { localePath } from '../../lib/paths';
 import { FORM_FALLBACK_EMAIL } from '../../lib/form-mail';
 
 type FieldModel = {
@@ -24,6 +25,36 @@ type Props = {
   loadError?: string;
   locale?: Locale;
 };
+
+const DEMO_SUCCESS_COPY = {
+  en: {
+    title: (name: string) => `Thanks, ${name}. Your demo request is in.`,
+    bodyBefore: 'A scheduling specialist will contact you at ',
+    bodyAfter: ' within one working day.',
+    requestLabel: 'Your request',
+    sent: 'Request sent',
+    needMore: 'Need to add something?',
+    explore: 'Explore the product',
+  },
+  se: {
+    title: (name: string) => `Tack, ${name}. Din demoförfrågan är inne.`,
+    bodyBefore: 'En schemaläggningsspecialist kontaktar dig på ',
+    bodyAfter: ' inom en arbetsdag.',
+    requestLabel: 'Din förfrågan',
+    sent: 'Förfrågan skickad',
+    needMore: 'Behöver du komplettera?',
+    explore: 'Utforska produkten',
+  },
+  lt: {
+    title: (name: string) => `Ačiū, ${name}. Jūsų demonstracijos užklausa gauta.`,
+    bodyBefore: 'Planavimo specialistas susisieks su jumis adresu ',
+    bodyAfter: ' per vieną darbo dieną.',
+    requestLabel: 'Jūsų užklausa',
+    sent: 'Užklausa išsiųsta',
+    needMore: 'Reikia ką nors papildyti?',
+    explore: 'Susipažinkite su produktu',
+  },
+} as const;
 
 function fieldError(field: FieldModel, raw: string, locale: Locale): string {
   const v = (raw ?? '').trim();
@@ -54,6 +85,26 @@ function fieldError(field: FieldModel, raw: string, locale: Locale): string {
   return '';
 }
 
+function firstNameOf(full: string): string {
+  const trimmed = full.trim();
+  if (!trimmed) return '';
+  return trimmed.split(/\s+/)[0] ?? trimmed;
+}
+
+function CheckIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M3.2 8.2l3.1 3.1 6.5-6.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /**
  * Book a Demo — submits to /api/demo-form (email via FORM_RECIPIENT).
  */
@@ -64,10 +115,13 @@ export default function DemoForm({
   loadError,
   locale = 'en',
 }: Props) {
+  const productHref = localePath(locale, '/product');
+  const successCopy = DEMO_SUCCESS_COPY[locale];
   const openedAt = useRef(Date.now());
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
+  const [submitted, setSubmitted] = useState<Record<string, string> | null>(null);
 
   useEffect(() => {
     openedAt.current = Date.now();
@@ -77,6 +131,7 @@ export default function DemoForm({
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (status === 'success' || status === 'loading') return;
     setFormError('');
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
@@ -122,8 +177,8 @@ export default function DemoForm({
         setStatus('error');
         return;
       }
+      setSubmitted({ ...data, first_name, email, company });
       setStatus('success');
-      form.reset();
     } catch {
       setFormError(ui('formNetwork', locale));
       setStatus('error');
@@ -140,13 +195,78 @@ export default function DemoForm({
     );
   }
 
-  if (status === 'success') {
+  if (status === 'success' && submitted) {
+    const displayName =
+      submitted.first_name || submitted.full_name || submitted.name || '';
+    const email = submitted.email || '';
     return (
       <section className="demo-form demo-form--success">
         <div className="demo-form__inner">
-          <div>
-            {heading && <h2>{heading}</h2>}
-            <p>{ui('formSuccess', locale)}</p>
+          <div className="contact-demo__confirm" role="status" aria-live="polite">
+            <span className="contact-demo__confirm-icon" aria-hidden="true">
+              <CheckIcon size={18} />
+            </span>
+            <h2 className="contact-demo__confirm-title">
+              {successCopy.title(firstNameOf(displayName))}
+            </h2>
+            <p className="contact-demo__confirm-body">
+              {successCopy.bodyBefore}
+              <strong>{email}</strong>
+              {successCopy.bodyAfter}
+            </p>
+          </div>
+
+          <hr className="contact-demo__divider" />
+
+          <fieldset className="contact-demo__group contact-demo__group--readonly" disabled>
+            <legend className="contact-demo__group-label">{successCopy.requestLabel}</legend>
+            {ordered.map((field) => {
+              const value = submitted[field.target] ?? '';
+              if (!value) return null;
+              if (field.options?.length) {
+                const label =
+                  field.options.find((o) => o.value === value || o.label === value)?.label ||
+                  value;
+                return (
+                  <div key={field.target} className="contact-demo__chips contact-demo__chips--readonly">
+                    <span className="contact-demo__chip contact-demo__chip--static">{label}</span>
+                  </div>
+                );
+              }
+              const isTextarea =
+                field.viewFieldType === 'TEXT_AREA' ||
+                field.target === 'message' ||
+                field.target === 'challenges' ||
+                field.target === 'systems';
+              return (
+                <label
+                  key={field.target}
+                  className={isTextarea ? 'field field--full' : 'field field--half'}
+                >
+                  <span>{field.label}</span>
+                  {isTextarea ? (
+                    <textarea value={value} readOnly tabIndex={-1} rows={2} />
+                  ) : (
+                    <input type="text" value={value} readOnly tabIndex={-1} />
+                  )}
+                </label>
+              );
+            })}
+          </fieldset>
+
+          <button className="btn contact-demo__submit--sent" type="button" disabled>
+            <CheckIcon size={16} />
+            {successCopy.sent}
+          </button>
+
+          <div className="contact-demo__after">
+            <p className="contact-demo__after-mail">
+              {successCopy.needMore}{' '}
+              <a href="mailto:contact@workofo.com">contact@workofo.com</a>
+            </p>
+            <a className="contact-demo__after-link" href={productHref}>
+              {successCopy.explore}
+            </a>
           </div>
         </div>
       </section>

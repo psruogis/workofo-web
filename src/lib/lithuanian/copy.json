@@ -1249,5 +1249,11 @@
   "Staffing matched to passenger demand across terminals.": "Personalo planavimas pagal keleivių srautą terminaluose.",
   "We plan sales in our own tool and Workofo takes our planning inputs and turns them into schedules that follow our working time rules and the team's preferences. So our managers spend far less time on planning, and staff hours go where they are needed most.": "Pardavimus planuojame savo įrankyje, o „Workofo“ iš mūsų planavimo duomenų sudaro grafikus, atitinkančius darbo laiko taisykles ir komandos pageidavimus. Todėl vadovai skiria gerokai mažiau laiko planavimui, o darbuotojų valandos atitenka ten, kur jų labiausiai reikia.",
   "We plan sales in our own tool and Workofo takes our planning inputs and turns them into schedules that follow our working time rules and the team's preferences.": "Pardavimus planuojame savo įrankyje, o „Workofo“ iš mūsų planavimo duomenų sudaro grafikus, atitinkančius darbo laiko taisykles ir komandos pageidavimus.",
-  "So our managers spend far less time on planning, and staff hours go where they are needed most.": "Todėl vadovai skiria gerokai mažiau laiko planavimui, o darbuotojų valandos atitenka ten, kur jų labiausiai reikia."
+  "So our managers spend far less time on planning, and staff hours go where they are needed most.": "Todėl vadovai skiria gerokai mažiau laiko planavimui, o darbuotojų valandos atitenka ten, kur jų labiausiai reikia.",
+  "Request received": "Užklausa gauta",
+  "Request sent": "Užklausa išsiųsta",
+  "Your request": "Jūsų užklausa",
+  "Your message": "Jūsų žinutė",
+  "Need to add something?": "Reikia ką nors papildyti?",
+  "Explore the product": "Susipažinkite su produktu"
 }

@@ -97,7 +97,11 @@
       "Looking for a demo? Book one here": "Vill du boka en demo? Boka här",
       "Our offices": "Här finns vi",
       "Three offices, one product. Visit us in Copenhagen, London or Vilnius.": "Från Köpenhamn, London och Vilnius arbetar vi nära kunder i hela Europa.",
-      "Copenhagen": "Köpenhamn"
+      "Copenhagen": "Köpenhamn",
+      "Request sent": "Förfrågan skickad",
+      "Your message": "Ditt meddelande",
+      "Need to add something?": "Behöver du komplettera?",
+      "Explore the product": "Utforska produkten"
     },
     "description": "Frågor om schemaläggning, samarbete eller jobb? Skriv till människorna bakom Workofo. Vi svarar inom en arbetsdag."
   },
@@ -115,6 +119,11 @@
       "Tell us about your operation": "Berätta lite om er",
       "We'll tailor the demo for you. Takes about a minute.": "Dina svar hjälper oss att förbereda demon. Formuläret tar ungefär en minut att fylla i.",
       "We'll get back to you about your demo. No commitment.": "Vi svarar inom en arbetsdag. Du förbinder dig inte till något.",
+      "Request received": "Förfrågan mottagen",
+      "Request sent": "Förfrågan skickad",
+      "Your request": "Din förfrågan",
+      "Need to add something?": "Behöver du komplettera?",
+      "Explore the product": "Utforska produkten",
       "251–1,000": "251–1 000",
       "1,001–5,000": "1 001–5 000"
     },
